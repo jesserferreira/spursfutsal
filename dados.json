@@ -5,7 +5,7 @@
       "nome": "Dock",
       "idade": 26,
       "posicao": "Presidente / Treinador",
-      "foto": "/image/atleta/dock.png",
+      "foto": "image/atleta/dock.png",
       "temporadas":
       {
         "2024": {"gols": 0, "assistencias": 0, "jogos": 0},
@@ -18,7 +18,7 @@
       "nome": "William",
       "idade": 27,
       "posicao": "Fixo / Ala",
-      "foto": "/image/atleta/will.png",
+      "foto": "image/atleta/will.png",
       "temporadas":
       {
         "2024": {"gols": 0, "assistencias": 0, "jogos": 0},
@@ -210,11 +210,11 @@
   ],
 "galeria": [
   {
-    "imagem": "/image/galeria/dock.jpg",
+    "imagem": "image/galeria/dock.jpg",
     "alt": "Dock"
   },
   {
-    "imagem": "/image/galeria/mascote.jpg",
+    "imagem": "image/galeria/mascote.jpg",
     "alt": "Mascote Spurs"
   },
   {
