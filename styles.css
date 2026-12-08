@@ -34,6 +34,8 @@
 
 html {
     scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;   /* iOS não aumenta o texto sozinho ao girar a tela */
+    text-size-adjust: 100%;
 }
 
 body {
@@ -41,12 +43,17 @@ body {
     background: radial-gradient(circle at top, #0b1120, #020617);
     color: var(--color-text);
     line-height: 1.6;
-    overflow-x: hidden;
 }
 
 html,
 body {
     width: 100%;
+}
+
+/* overflow-x:hidden só no <html>. Em html E body ao mesmo tempo o body vira um
+   contêiner de rolagem e o position:sticky do cabeçalho deixa de funcionar
+   (o menu sumia ao rolar a página). */
+html {
     overflow-x: hidden;
 }
 
@@ -95,6 +102,7 @@ img {
     top: 0;
     z-index: 30;
     background: rgba(3, 7, 18, 0.88);
+    -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
     border-bottom: 1px solid rgba(148, 163, 184, 0.2);
 }
@@ -280,6 +288,7 @@ img {
         0 30px 60px rgba(0, 0, 0, 0.8),
         0 0 40px rgba(50, 160, 255, 0.4);
 
+    -webkit-backdrop-filter: blur(18px);
     backdrop-filter: blur(18px);
 }
 
@@ -492,8 +501,9 @@ img {
   display: flex;
   align-items: center;
   justify-content: center;
-  /* Desktop: overflow visível para o efeito 3D lateral */
-  overflow: visible;
+  /* corta os slides laterais (invisíveis) nas bordas do palco: sem isso eles
+     alargavam a página e permitiam rolar para os lados no iPad */
+  overflow: hidden;
   /* touch-action: pan-y permite scroll vertical mas não interfere no swipe horizontal do JS */
   touch-action: pan-y;
 }
@@ -519,6 +529,14 @@ img {
   position: relative;
   width: 100%;
   height: 100%;
+  cursor: grab;
+  touch-action: pan-y;        /* vertical = página; horizontal = arraste do carrossel (JS) */
+  -webkit-tap-highlight-color: transparent;
+}
+
+#galeria3d.arrastando,
+#galeria3d.arrastando .galeria-slide {
+  cursor: grabbing;
 }
 
 /* SLIDES — position/left/top/width/height/transform 100% via JS */
@@ -686,6 +704,18 @@ img {
     color: #facc15;
     border-color: #facc15;
     box-shadow: 0 0 12px rgba(250, 204, 21, 0.6);
+}
+
+/* jogo marcado como "próximo" cuja data já passou: aguardando o resultado */
+.badge-aguardando {
+    color: #94a3b8;
+    border-color: #94a3b8;
+    box-shadow: 0 0 12px rgba(148, 163, 184, 0.45);
+}
+
+.history-empty {
+    color: var(--color-text-soft);
+    font-size: 14px;
 }
 
 /* ===== RESPONSIVO ===== */
@@ -1181,10 +1211,13 @@ tbody td {
 .elenco-viewport {
     flex: 1;
     overflow-x: auto;
-    overflow-y: visible;
+    overflow-y: hidden;                 /* sem rolagem vertical interna: o dedo na vertical rola a página */
     padding: 8px 8px 12px;
     box-sizing: border-box;
-    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;  /* inércia nativa no iOS antigo */
+    overscroll-behavior-x: contain;     /* não dispara "voltar página" ao puxar além do início */
+    touch-action: pan-x pan-y;          /* rolagem livre nos dois eixos, 100% nativa */
+    /* sem scroll-behavior aqui: o JS escolhe "smooth" ou "auto" em cada chamada */
 }
 
 .elenco-viewport::-webkit-scrollbar { display: none; }
@@ -1385,12 +1418,13 @@ body.low-performance .tabela-box {
     filter: none !important;
 }
 
-body.low-performance .galeria-3d {
-    perspective: none !important;
-}
-
+/* IMPORTANTE: o modo low-performance NÃO pode mexer no transform dos slides.
+   O posicionamento 3D da galeria é todo feito por transform inline (JS); forçar
+   "transform: translateX(0) scale(1) !important" empilhava todos os slides fora
+   do centro. Aqui só se removem sombras/animações/filtros (regras acima) e se
+   deixa o JS reposicionar sem transição. */
 body.low-performance .galeria-slide {
-    transform: translateX(0) scale(1) !important;
+    will-change: auto;
 }
 
 /* =========================================================
@@ -1536,3 +1570,202 @@ body.low-performance .galeria-slide {
 .jogador-card img {
   transition: opacity 0.45s ease;
 }
+
+
+/* =========================================================
+   AJUSTES MOBILE / iOS / TABLET
+   (bloco final: vence regras anteriores de mesma especificidade)
+   ========================================================= */
+
+/* ---- toque: sem "flash" cinza e sem seleção acidental nos carrosséis ---- */
+.elenco-viewport,
+.galeria-stage,
+.elenco-btn,
+.jogador-card {
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* ---- <select>: no iOS/WebKit o visual nativo ficava branco com texto claro
+        (ilegível). Aparência própria, no tema escuro. ---- */
+.calendar-history-filters select,
+.filtro-temporada select {
+    -webkit-appearance: none;
+    appearance: none;
+    background-color: #020617;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2394a3b8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    color: var(--color-text);
+    padding: 8px 34px 8px 14px;
+    min-height: 40px;
+    line-height: 1.2;
+}
+
+/* iOS dá zoom automático ao tocar em campos com fonte menor que 16px */
+@media (max-width: 900px) {
+    .calendar-history-filters select,
+    .filtro-temporada select {
+        font-size: 16px;
+        min-height: 44px;
+    }
+}
+
+/* ---- links do rodapé: o e-mail ficava azul-padrão, ilegível no fundo escuro ---- */
+.footer-text a {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    word-break: break-word;
+}
+
+.footer-text a:hover {
+    color: #ffffff;
+}
+
+/* ---- tabelas no celular: colunas fixas, nome com reticências (nada de
+        "Gabriel Martins" encavalando na coluna ao lado) ---- */
+@media (max-width: 600px) {
+    .standings-table {
+        table-layout: fixed;
+        width: 100%;
+    }
+
+    .standings-table th,
+    .standings-table td {
+        white-space: normal;
+        overflow: hidden;
+        vertical-align: middle;
+    }
+
+    .standings-table th {
+        font-size: 10px;
+        line-height: 1.2;
+        letter-spacing: 0;
+    }
+
+    .standings-table td:not(:first-child),
+    .standings-table th:not(:first-child) {
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    /* 3 colunas: Atleta | Gols/Assist. | Jogos */
+    .standings-table th:first-child { width: 50%; }
+
+    /* 4 colunas (goleiros): Goleiro | Gols sofridos | Assist. | Jogos */
+    .tabela-goleiros th:first-child { width: 36%; }
+
+    .tabela-goleiros th {
+        font-size: 9px;
+        padding-left: 1px;
+        padding-right: 1px;
+        overflow: visible;
+        overflow-wrap: anywhere;
+    }
+
+    .atleta-col {
+        min-width: 0;
+        gap: 8px;
+    }
+
+    .atleta-col span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    /* na tabela de goleiros (4 colunas) o nome quebra em 2 linhas em vez de cortar */
+    .tabela-goleiros .atleta-col span {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+        line-height: 1.15;
+    }
+}
+
+/* =========================================================
+   GALERIA — MODO CELULAR/TABLET PEQUENO (≤ 768px): rolagem nativa
+   ========================================================= */
+
+.galeria-stage--mobile {
+    height: auto;
+    display: block;
+    overflow: visible;
+    touch-action: auto;      /* o palco não pode limitar o gesto horizontal */
+}
+
+#galeria3d.galeria-modo-mobile {
+    width: 100%;
+    height: auto;
+    cursor: auto;
+    touch-action: auto;
+}
+
+.galeria-scroller {
+    position: relative;      /* offsetParent dos itens (centralização no JS) */
+    display: flex;
+    align-items: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
+    scrollbar-width: none;
+    padding: 8px 0 14px;
+    outline: none;
+}
+
+.galeria-scroller::-webkit-scrollbar { display: none; }
+
+/* espaçadores: permitem centralizar o primeiro e o último item */
+.galeria-scroller::before,
+.galeria-scroller::after {
+    content: "";
+    flex: 0 0 calc(11% - 6px);
+}
+
+.galeria-item {
+    flex: 0 0 78%;
+    margin: 0 6px;
+    height: clamp(260px, 84vw, 460px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    scroll-snap-align: center;
+    will-change: transform, opacity;
+}
+
+.galeria-item img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border: 2px solid #2499C7;
+    border-radius: 14px;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    -webkit-user-drag: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.galeria-item img.carregada { opacity: 1; }
+.galeria-item img.paisagem  { width: 100%; height: auto; }   /* borda abraça a foto */
+.galeria-item img.retrato   { height: 100%; width: auto; }
+
+/* ---- GALERIA 3D: se o JS não conseguir posicionar, ao menos o 1º slide aparece centralizado ---- */
+.galeria-slide {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(380px, 80%);
+    height: min(100%, 480px);          /* o JS sobrescreve com o tamanho real */
+    transform: translate(-50%, -50%);
+    opacity: 0;
+}
+
+.galeria-slide:first-child { opacity: 1; }
