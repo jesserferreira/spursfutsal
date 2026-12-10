@@ -234,8 +234,32 @@
     "alt": "Lucas Pelezinho"
   },
   {
-    "imagem": "image/galeria/torneio28-11.jpg",
+    "imagem": "/image/galeria/torneio28-11.jpg",
     "alt": "Vice Campeão torneio 19/11/2025"
   }
-]
+],
+  "site": {
+    "email": "spursfutsal.sapucaiadosul@gmail.com",
+    "whatsapp": "",
+    "assuntoEmail": "Contato pelo site do Spurs Futsal"
+  },
+  "patrocinadores": [
+    {
+      "id": 0,
+      "nome": "MODELO - copie este bloco para cada novo patrocinador",
+      "logo": "image/patrocinadores/nome-da-empresa.png",
+      "site": "https://www.site-da-empresa.com.br",
+      "categoria": "ouro",
+      "descricao": "Frase curta sobre a empresa (opcional).",
+      "contatos": {
+        "whatsapp": "5551999999999",
+        "telefone": "(51) 99999-9999",
+        "email": "contato@empresa.com.br",
+        "instagram": "@empresa"
+      },
+      "mostrarContato": false,
+      "ativo": false,
+      "ordem": 1
+    }
+  ]
 }
