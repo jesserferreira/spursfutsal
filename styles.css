@@ -222,25 +222,55 @@ img {
 
 .hero {
     position: relative;
-    padding: 110px 0 90px;
+    padding: 90px 0 80px;
     z-index: 1;
+    isolation: isolate;           /* camadas de fundo ficam presas dentro do hero */
+    overflow: hidden;
+    background: #050a19;
+    /* mais altura em telas grandes: a arte aparece inteira (sem cortar cabeças/escudo) */
+    min-height: clamp(540px, 42vw, 720px);
+    display: flex;
+    align-items: center;
 }
 
-.hero {
-    position: relative;
-    padding: 110px 0 90px;
-    z-index: 1;
-    background: linear-gradient(180deg, rgba(5, 10, 25, 0.96), rgba(5, 10, 25, 1));
-}
+.hero > .container { flex: 0 1 auto; }
 
+/* ARTE DO HERO (desktop): atletas campeões + escudo.
+   Arquivos otimizados em image/hero/ (WebP). */
 .hero::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: url("/image/wallpaper.jpeg") center/cover no-repeat;
-    opacity: 0.2;
-    filter: blur(10px);
+    z-index: -2;
+    background: url("image/hero-campeoes.webp") 30% 42% / cover no-repeat;
+    opacity: 0.62;
+}
+
+/* véu de leitura: escurece só a área do texto (esquerda) e as bordas, mantendo
+   atletas e escudo nítidos */
+.hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
     z-index: -1;
+    background:
+        linear-gradient(90deg,
+            rgba(5, 10, 25, 0.84) 0%,
+            rgba(5, 10, 25, 0.58) 38%,
+            rgba(5, 10, 25, 0.12) 62%,
+            rgba(5, 10, 25, 0) 80%),
+        linear-gradient(180deg,
+            rgba(5, 10, 25, 0.50) 0%,
+            rgba(5, 10, 25, 0) 18%,
+            rgba(5, 10, 25, 0) 82%,
+            rgba(5, 10, 25, 0.65) 100%);
+}
+
+/* texto sempre legível sobre a arte */
+.hero-copy h1,
+.hero-copy .hero-kicker,
+.hero-copy .hero-description {
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
 }
 
 .hero-grid {
@@ -279,8 +309,8 @@ img {
     border-radius: 22px;
 
     background: linear-gradient(180deg,
-            rgba(32, 59, 88, 0.2) 0%,
-            rgba(8, 16, 30, 0.01) 100%);
+            rgba(12, 26, 46, 0.78) 0%,
+            rgba(5, 12, 26, 0.70) 100%);
 
     border: 1px solid rgba(120, 180, 255, 0.22);
 
@@ -288,8 +318,8 @@ img {
         0 30px 60px rgba(0, 0, 0, 0.8),
         0 0 40px rgba(50, 160, 255, 0.4);
 
-    -webkit-backdrop-filter: blur(18px);
-    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
 }
 
 .hero-card::before {
@@ -1491,6 +1521,25 @@ body.low-performance .galeria-slide {
    ========================================================= */
 
 @media (max-width: 1024px) {
+    /* A arte completa "quebra" quando o hero empilha: mantém SÓ O ESCUDO, em
+       destaque no topo, e o texto começa logo abaixo (sem sobrepor a arte). */
+    .hero {
+        --escudo-h: clamp(190px, 54vw, 340px);
+        padding-top: calc(var(--escudo-h) + 20px);
+        padding-bottom: 70px;
+    }
+
+    .hero::before {
+        inset: 0 0 auto 0;
+        height: calc(var(--escudo-h) + 60px);
+        background: url("image/hero-escudo.webp") center 14px / auto var(--escudo-h) no-repeat;
+        opacity: 1;      /* bordas já suavizadas dentro da própria imagem */
+    }
+
+    .hero::after {
+        display: none;
+    }
+
     .hero-grid {
         grid-template-columns: 1fr;
     }
@@ -1769,3 +1818,350 @@ body.low-performance .galeria-slide {
 }
 
 .galeria-slide:first-child { opacity: 1; }
+
+/* =========================================================
+   PATROCINADORES + POPUP DE E-MAIL
+   ========================================================= */
+
+/* ---------- patrocinadores ---------- */
+.sponsors-content {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+}
+
+.sponsors-group-title {
+    margin: 0 0 14px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-text-soft);
+}
+
+/* cards com largura limitada e centralizados: com poucos patrocinadores a seção
+   não fica "puxada" para a esquerda */
+.sponsors-grid {
+    display: grid;
+    gap: 16px;
+    justify-content: center;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 280px));
+}
+
+.sponsors-grid--ouro {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 360px));
+}
+
+.sponsor-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 18px;
+    text-align: center;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: var(--radius-lg);
+    background: radial-gradient(circle at top, #071225, #020617);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+}
+
+.sponsor-card:hover {
+    border-color: rgba(36, 153, 199, 0.6);
+    box-shadow: 0 8px 28px rgba(36, 153, 199, 0.18);
+    transform: translateY(-2px);
+}
+
+/* fundo claro: garante leitura de logos escuros/PNG transparentes */
+.sponsor-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 100%;
+    height: 110px;
+    padding: 14px;
+    border-radius: var(--radius-md);
+    background: #f8fafc;
+    text-decoration: none;
+    outline-offset: 3px;
+}
+
+.sponsor-card--ouro .sponsor-logo { height: 140px; }
+
+a.sponsor-logo { cursor: pointer; transition: box-shadow 0.2s ease; }
+
+a.sponsor-logo:hover,
+a.sponsor-logo:focus-visible {
+    box-shadow: 0 0 0 3px #2499C7;
+}
+
+.sponsor-logo img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.sponsor-fallback {
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 15px;
+    line-height: 1.25;
+}
+
+.sponsor-name {
+    margin: 0;
+    font-size: 16px;
+    color: var(--color-text);
+}
+
+.sponsor-desc {
+    margin: 0;
+    font-size: 12px;
+    color: var(--color-text-soft);
+}
+
+.sponsor-visit {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-primary);
+    text-decoration: none;
+}
+
+.sponsor-visit::after { content: " \2197"; }   /* seta ↗ : abre em nova aba */
+.sponsor-visit:hover { text-decoration: underline; }
+
+.sponsor-contacts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sponsor-chip {
+    display: inline-block;
+    padding: 5px 11px;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--color-text);
+    text-decoration: none;
+    word-break: break-all;
+}
+
+.sponsor-chip:hover { border-color: var(--color-primary); color: var(--color-primary); }
+
+/* estado vazio: convite para patrocinar */
+.sponsors-empty {
+    padding: 12px 0 4px;
+    text-align: center;
+}
+
+.sponsors-slots {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    max-width: 720px;
+    margin: 0 auto 24px;
+}
+
+.sponsor-slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 90px;
+    border-radius: var(--radius-md);
+    background: rgba(148, 163, 184, 0.08);   /* placeholder discreto, sem pontilhado */
+    font-size: 12px;
+    color: var(--color-text-soft);
+}
+
+.sponsors-cta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+}
+
+.sponsors-cta h3 { margin: 0; font-size: 20px; }
+
+.sponsors-cta p {
+    max-width: 520px;
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: var(--color-text-soft);
+}
+
+.sponsors-cta-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}
+
+.sponsors-content > .sponsors-cta {
+    padding-top: 8px;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+@media (max-width: 600px) {
+    .sponsors-grid,
+    .sponsors-grid--ouro { grid-template-columns: 1fr 1fr; gap: 12px; justify-content: stretch; }
+    .sponsors-grid--ouro { grid-template-columns: 1fr; }
+    .sponsor-card { padding: 14px; }
+    .sponsor-logo { height: 90px; }
+    .sponsor-card--ouro .sponsor-logo { height: 120px; }
+    .sponsors-slots { grid-template-columns: 1fr 1fr; }
+    .sponsor-slot:nth-child(3) { display: none; }
+}
+
+@media (max-width: 360px) {
+    .sponsors-grid { grid-template-columns: 1fr; }
+}
+
+.sponsors-cta .btn {
+    font-family: inherit;
+    font-size: 12px;
+    border: 0;
+    cursor: pointer;
+    text-decoration: none;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+
+/* ---------- popup "como você quer enviar o e-mail?" ---------- */
+body.modal-aberto { overflow: hidden; }
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(2, 6, 23, 0.72);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+}
+
+.modal-overlay[hidden] { display: none; }
+
+.modal-caixa {
+    position: relative;
+    box-sizing: border-box;
+    width: min(420px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding: 24px 20px 20px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: var(--radius-xl);
+    background: radial-gradient(circle at top, #0b1a33, #050b18);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+}
+
+.modal-fechar {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 38px;
+    height: 38px;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-text);
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.modal-fechar:hover,
+.modal-fechar:focus-visible { border-color: #2499C7; }
+
+.modal-titulo { margin: 0 44px 6px 0; font-size: 18px; }
+
+.modal-texto {
+    margin: 0 0 16px;
+    font-size: 12px;
+    color: var(--color-text-soft);
+    word-break: break-word;
+}
+
+.modal-texto strong { color: var(--color-text); }
+
+.modal-opcoes {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.modal-opcao {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 14px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.modal-opcao:hover,
+.modal-opcao:focus-visible {
+    border-color: #2499C7;
+    background: rgba(36, 153, 199, 0.12);
+}
+
+.modal-icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #334155;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.modal-icone--gmail   { background: #d93025; }
+.modal-icone--outlook { background: #0a64ad; }
+.modal-icone--yahoo   { background: #6001d2; }
+.modal-icone--app     { background: #2499C7; }
+.modal-icone--whats   { background: #1fa855; }
+.modal-icone--copiar  { background: #475569; }
+
+.modal-feedback {
+    min-height: 1.4em;
+    margin: 12px 0 0;
+    font-size: 12px;
+    color: var(--color-success);
+}
+
+.modal-feedback.erro { color: var(--color-warning); }
+
+.sem-quebra { white-space: nowrap; }
