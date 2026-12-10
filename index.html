@@ -235,16 +235,18 @@
             </div>
         </section>
 
-        <!-- Patrocinadores / Footer mínimo -->
+        <!-- Patrocinadores (preenchida via JS a partir do dados.json -> "patrocinadores") -->
         <section class="section section-alt" id="patrocinadores">
-            <div class="container sponsors">
-                <h3>Patrocinadores oficiais</h3>
-                <div class="sponsors-row">
-                    <div>Seja nosso patrocinador fixo</div>
-                    <!--<div class="sponsor-pill">Patrocinador A</div>
-                    <div class="sponsor-pill">Patrocinador B</div>
-                    <div class="sponsor-pill">Patrocinador C</div>
-                    <div class="sponsor-pill">Patrocinador D</div>-->
+            <div class="container">
+                <div class="section-header">
+                    <div>
+                        <h2>Patrocinadores oficiais</h2>
+                        <p>Marcas que acreditam no Spurs Futsal e fortalecem o esporte amador da nossa cidade.</p>
+                    </div>
+                </div>
+
+                <div class="sponsors-content" id="sponsorsContent">
+                    <!-- Cards dos patrocinadores (ou o convite "Sua marca aqui") via JS -->
                 </div>
             </div>
         </section>
@@ -261,7 +263,8 @@
             <div>
                 <h4>Contato</h4>
                 <p class="footer-text">
-                    E-mail: <a href="mailto:spursfutsal.sapucaiadosul@gmail.com">spursfutsal.sapucaiadosul@gmail.com</a><br />
+                    E-mail: <a id="contatoEmail"
+                        href="mailto:spursfutsal.sapucaiadosul@gmail.com?subject=Contato%20pelo%20site%20do%20Spurs%20Futsal">spursfutsal.sapucaiadosul@gmail.com</a><br />
                     Endereço: Sapucaia do Sul, Rio Grande do Sul, Brasil
                 </p>
             </div>
