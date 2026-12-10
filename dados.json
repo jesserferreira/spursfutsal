@@ -5,7 +5,7 @@
       "nome": "Dock",
       "idade": 26,
       "posicao": "Presidente / Treinador",
-      "foto": "image/atleta/dock.png",
+      "foto": "/image/atleta/dock.png",
       "temporadas":
       {
         "2024": {"gols": 0, "assistencias": 0, "jogos": 0},
@@ -18,7 +18,7 @@
       "nome": "William",
       "idade": 27,
       "posicao": "Fixo / Ala",
-      "foto": "image/atleta/will.png",
+      "foto": "/image/atleta/will.png",
       "temporadas":
       {
         "2024": {"gols": 0, "assistencias": 0, "jogos": 0},
@@ -31,7 +31,7 @@
       "nome": "Wesley",
       "idade": 25,
       "posicao": "Ala",
-      "foto": "image/atleta/wesley.png",
+      "foto": "/image/atleta/wesley.png",
       "temporadas": 
       {
         "2024": {"gols": 0, "assistencias": 0, "jogos": 0},
@@ -44,7 +44,7 @@
       "nome": "Ryan",
       "idade": 23,
       "posicao": "Pivô",
-      "foto": "image/atleta/ryan.png",
+      "foto": "/image/atleta/ryan.png",
       "temporadas":
       {
         "2024": {"gols": 0, "assistencias": 0, "jogos": 0},
@@ -56,7 +56,7 @@
       "nome": "Wagner",
       "idade": 26,
       "posicao": "Fixo",
-      "foto": "image/atleta/wagner.png",
+      "foto": "/image/atleta/wagner.png",
       "temporadas":
       {
         "2024": {"gols": 0, "assistencias": 0, "jogos": 0},
@@ -69,7 +69,7 @@
       "nome": "Luan Machado",
       "idade": 25,
       "posicao": "Ala",
-      "foto": "image/atleta/luan_machado.png",
+      "foto": "/image/atleta/luan_machado.png",
       "temporadas":
       {
         "2024": {"gols": 0, "assistencias": 0, "jogos": 0},
@@ -82,7 +82,7 @@
       "nome": "Luan Albuquerque",
       "idade": 22,
       "posicao": "Ala",
-      "foto": "image/atleta/luan_albuquerque.png",
+      "foto": "/image/atleta/luan_albuquerque.png",
       "temporadas":
       {
         "2024": {"gols": 0, "assistencias": 0, "jogos": 0},
@@ -95,7 +95,7 @@
       "nome": "Brandão",
       "idade": 34,
       "posicao": "Fixo",
-      "foto": "image/atleta/brandao.png",
+      "foto": "/image/atleta/brandao.png",
       "temporadas":
       {
         "2024": {"gols": 0, "assistencias": 0, "jogos": 0},
@@ -108,7 +108,7 @@
       "nome": "Dani",
       "idade": 28,
       "posicao": "Ala",
-      "foto": "image/atleta/dani.png",
+      "foto": "/image/atleta/dani.png",
       "temporadas":
       {
         "2024": {"gols": 0, "assistencias": 0, "jogos": 0},
@@ -121,7 +121,7 @@
       "nome": "Pelézinho",
       "idade": 25,
       "posicao": "Ala",
-      "foto": "image/atleta/pelezinho.png",
+      "foto": "/image/atleta/pelezinho.png",
       "temporadas":
       {
         "2024": {"gols": 0, "assistencias": 0, "jogos": 0},
@@ -134,7 +134,7 @@
       "nome": "Gabriel Martins",
       "idade": 28,
       "posicao": "Goleiro",
-      "foto": "image/atleta/gabriel.png",
+      "foto": "/image/atleta/gabriel.png",
       "temporadas":
       {
         "2024": {"gols": 0, "golsSofridos": 0, "assistencias": 0, "jogos": 0},
@@ -147,7 +147,7 @@
       "nome": "Pantera",
       "idade": 34,
       "posicao": "Goleiro",
-      "foto": "image/atleta/pantera.png",
+      "foto": "/image/atleta/pantera.png",
       "temporadas":
       {
         "2024": {"gols": 0, "golsSofridos": 0, "assistencias": 0, "jogos": 0},
@@ -210,27 +210,27 @@
   ],
 "galeria": [
   {
-    "imagem": "image/galeria/dock.jpg",
+    "imagem": "/image/galeria/dock.jpg",
     "alt": "Dock"
   },
   {
-    "imagem": "image/galeria/mascote.jpg",
+    "imagem": "/image/galeria/mascote.jpg",
     "alt": "Mascote Spurs"
   },
   {
-    "imagem": "image/galeria/torneio11-03.jpg",
+    "imagem": "/image/galeria/torneio11-03.jpg",
     "alt": "Vice Campeão torneio 11/03/2025"
   },
   {
-    "imagem": "image/galeria/torneio19-11.jpg",
+    "imagem": "/image/galeria/torneio19-11.jpg",
     "alt": "Vice Campeão torneio 19/11/2025"
   },
   {
-    "imagem": "image/galeria/grupo.jpg",
+    "imagem": "/image/galeria/grupo.jpg",
     "alt": "Campeão torneio 11/03/2025"
   },
   {
-    "imagem": "image/galeria/pelezinho.jpg",
+    "imagem": "/image/galeria/pelezinho.jpg",
     "alt": "Lucas Pelezinho"
   },
   {
