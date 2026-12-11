@@ -1,0 +1,29 @@
+{
+  "id": 2,
+  "nome": "William",
+  "idade": 27,
+  "posicao": "Fixo / Ala",
+  "foto": "image/atleta/will.png",
+  "ativo": true,
+  "ordem": 2,
+  "estatisticas": [
+    {
+      "temporada": "2024",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2025",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2026",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    }
+  ]
+}

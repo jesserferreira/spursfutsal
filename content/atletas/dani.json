@@ -1,0 +1,29 @@
+{
+  "id": 9,
+  "nome": "Dani",
+  "idade": 28,
+  "posicao": "Ala",
+  "foto": "image/atleta/dani.png",
+  "ativo": true,
+  "ordem": 9,
+  "estatisticas": [
+    {
+      "temporada": "2024",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2025",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2026",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    }
+  ]
+}

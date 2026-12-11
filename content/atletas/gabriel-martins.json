@@ -1,0 +1,32 @@
+{
+  "id": 11,
+  "nome": "Gabriel Martins",
+  "idade": 28,
+  "posicao": "Goleiro",
+  "foto": "image/atleta/gabriel.png",
+  "ativo": true,
+  "ordem": 11,
+  "estatisticas": [
+    {
+      "temporada": "2024",
+      "gols": 0,
+      "golsSofridos": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2025",
+      "gols": 0,
+      "golsSofridos": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2026",
+      "gols": 0,
+      "golsSofridos": 0,
+      "assistencias": 0,
+      "jogos": 0
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": 3,
+  "nome": "Wesley",
+  "idade": 25,
+  "posicao": "Ala",
+  "foto": "image/atleta/wesley.png",
+  "ativo": true,
+  "ordem": 3,
+  "estatisticas": [
+    {
+      "temporada": "2024",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2025",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2026",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    }
+  ]
+}
