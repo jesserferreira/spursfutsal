@@ -1,0 +1,29 @@
+{
+  "id": 5,
+  "nome": "Wagner",
+  "idade": 26,
+  "posicao": "Fixo",
+  "foto": "image/atleta/wagner.png",
+  "ativo": true,
+  "ordem": 5,
+  "estatisticas": [
+    {
+      "temporada": "2024",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2025",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2026",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    }
+  ]
+}

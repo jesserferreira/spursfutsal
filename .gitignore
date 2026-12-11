@@ -1,0 +1,7 @@
+# Gerado por scripts/build.mjs (o Cloudflare gera de novo a cada deploy)
+dist/
+node_modules/
+.dev.vars
+
+# Configurações locais do Claude Code / editor
+.claude/

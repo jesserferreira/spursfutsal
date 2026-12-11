@@ -1,0 +1,29 @@
+{
+  "id": 7,
+  "nome": "Luan Albuquerque",
+  "idade": 22,
+  "posicao": "Ala",
+  "foto": "image/atleta/luan_albuquerque.png",
+  "ativo": true,
+  "ordem": 7,
+  "estatisticas": [
+    {
+      "temporada": "2024",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2025",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2026",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    }
+  ]
+}

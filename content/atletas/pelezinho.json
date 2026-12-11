@@ -1,0 +1,29 @@
+{
+  "id": 10,
+  "nome": "Pelézinho",
+  "idade": 25,
+  "posicao": "Ala",
+  "foto": "image/atleta/pelezinho.png",
+  "ativo": true,
+  "ordem": 10,
+  "estatisticas": [
+    {
+      "temporada": "2024",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2025",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2026",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    }
+  ]
+}

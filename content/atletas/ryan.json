@@ -1,0 +1,29 @@
+{
+  "id": 4,
+  "nome": "Ryan",
+  "idade": 23,
+  "posicao": "Pivô",
+  "foto": "image/atleta/ryan.png",
+  "ativo": true,
+  "ordem": 4,
+  "estatisticas": [
+    {
+      "temporada": "2024",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2025",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2026",
+      "gols": 0,
+      "assistencias": 0,
+      "jogos": 0
+    }
+  ]
+}

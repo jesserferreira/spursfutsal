@@ -1,27 +1,5 @@
-// =======================
-// NOTÍCIAS (estáticas)
-// =======================
-
-const newsData = [
-  {
-    area: "Amistoso Sporting",
-    title: "Vitória escapa nos minutos finais",
-    excerpt:
-      "Em um amistoso equilibrado, começamos a partida atrás do placar, entretanto, com ordem tática conseguimos excelentes oportunidades de arremates a gol. O que resultou na virada de placar e também ampliar para 1-3. Mas infelizmente nosso adversário aproveitou algumas falhas de marcação, empatou a partida e nos minutos finais virou novamente o resultado. Final de partida: 4-3 para o time da casa.",
-  },
-  {
-    area: "Amistoso River Sapucaia",
-    title: "Acabou o jejum: a vitória veio",
-    excerpt:
-      "Em uma partida muito disputada, alcançamos nosso objetivo: vitória! Assim, acabamos com um jejum de derrotas.",
-  },
-  {
-    area: "Copa VIP Sapucaia",
-    title: "Empate nos minutos finais",
-    excerpt:
-      "Em uma partida eletrizante do início ao fim, com três viradas no placar, a partida finaliza com os marcadores iguais: 5-5. Resultado que impede a equipe Spurs seguir para a próxima fase da Copa VIP Sapucaia.",
-  },
-];
+// As notícias agora vêm do dados.json ("noticias"), gerado a partir do
+// painel /admin/ (arquivos em content/noticias/).
 
 // =======================
 // HELPERS (datas, texto seguro, status)
@@ -78,28 +56,103 @@ function createElement(tag, className, text) {
   return el;
 }
 
-function renderNews() {
+function renderNews(noticias) {
   const grid = document.getElementById("newsGrid");
   if (!grid) return;
   grid.innerHTML = "";
 
-  newsData.forEach((n) => {
+  // notícia com data futura fica escondida até o dia chegar
+  const hoje = hojeLocal();
+  const visiveis = (noticias || []).filter((n) => {
+    const d = parseData(n.data);
+    return !d || d <= hoje;
+  });
+
+  if (!visiveis.length) {
+    grid.appendChild(createElement("p", "news-empty", "Nenhuma notícia publicada no momento."));
+    return;
+  }
+
+  visiveis.forEach((n) => {
     const card = createElement("article", "news-card");
 
-    const chip = createElement("div", "news-chip", n.area.toUpperCase());
-    card.appendChild(chip);
+    if (n.capa) {
+      const img = createElement("img", "news-cover");
+      img.src = n.capa;
+      img.alt = "";
+      // sem loading="lazy": o CSS global deixa img[loading=lazy] invisível
+      img.decoding = "async";
+      img.addEventListener("error", () => img.remove());
+      card.appendChild(img);
+    }
 
-    const h3 = createElement("h3", "news-title", n.title);
-    card.appendChild(h3);
+    if (n.area) card.appendChild(createElement("div", "news-chip", n.area.toUpperCase()));
+    card.appendChild(createElement("h3", "news-title", n.titulo));
+    card.appendChild(createElement("p", "news-excerpt", n.resumo));
 
-    const p = createElement("p", "news-excerpt", n.excerpt);
-    card.appendChild(p);
+    const footer = createElement("div", "news-footer");
+    footer.appendChild(createElement("span", "", n.data ? `Spurs News · ${formatarDataBR(n.data)}` : "Spurs News"));
 
-    const footer = createElement("div", "news-footer", "Spurs News");
+    if (n.conteudo && n.conteudo.trim()) {
+      const btn = createElement("button", "news-more", "Ler mais");
+      btn.type = "button";
+      btn.addEventListener("click", () => abrirNoticia(n));
+      footer.appendChild(btn);
+    }
     card.appendChild(footer);
 
     grid.appendChild(card);
   });
+}
+
+// Janela com a notícia completa. O texto é inserido como texto puro
+// (textContent), então nada digitado no painel vira HTML no site.
+function abrirNoticia(n) {
+  let dlg = document.getElementById("newsDialog");
+  if (!dlg) {
+    dlg = createElement("dialog", "news-dialog");
+    dlg.id = "newsDialog";
+    dlg.setAttribute("aria-labelledby", "newsDialogTitle");
+    // clique fora da caixa (no fundo escuro) fecha
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) fecharNoticia(dlg); });
+    document.body.appendChild(dlg);
+  }
+
+  dlg.innerHTML = "";
+  const box = createElement("article", "news-dialog-box");
+
+  const fechar = createElement("button", "news-dialog-close", "×");
+  fechar.type = "button";
+  fechar.setAttribute("aria-label", "Fechar notícia");
+  fechar.addEventListener("click", () => fecharNoticia(dlg));
+  box.appendChild(fechar);
+
+  if (n.capa) {
+    const img = createElement("img", "news-dialog-cover");
+    img.src = n.capa;
+    img.alt = "";
+    box.appendChild(img);
+  }
+  if (n.area) box.appendChild(createElement("div", "news-chip", n.area.toUpperCase()));
+  const h = createElement("h3", "news-dialog-title", n.titulo);
+  h.id = "newsDialogTitle";
+  box.appendChild(h);
+  if (n.data) box.appendChild(createElement("p", "news-dialog-date", formatarDataBR(n.data)));
+
+  String(n.conteudo)
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .forEach((p) => box.appendChild(createElement("p", "news-dialog-text", p)));
+
+  dlg.appendChild(box);
+  if (typeof dlg.showModal === "function") dlg.showModal();
+  else dlg.setAttribute("open", "");
+}
+
+function fecharNoticia(dlg) {
+  if (typeof dlg.close === "function") dlg.close();
+  else dlg.removeAttribute("open");
 }
 
 // =======================
@@ -157,14 +210,17 @@ function carregarDadosExternos() {
       const jogos   = dados.jogos   || [];
       const atletas = dados.atletas || [];
       const galeria = dados.galeria || [];
+      const noticias = dados.noticias || [];
 
       // cada seção roda isolada: se uma falhar, as outras continuam funcionando
+      executarSeguro("noticias",   () => renderNews(noticias));
       executarSeguro("hero",       () => atualizarHeroProximoJogo(jogos));
       executarSeguro("calendario", () => inicializarCalendarioTimeline(jogos));
       executarSeguro("historico",  () => inicializarHistoricoCalendario(jogos));
       executarSeguro("artilharia", () => inicializarArtilhariaEAassistencias(atletas));
       executarSeguro("galeria",    () => iniciarGaleria(galeria));
-      executarSeguro("elenco",     () => inicializarElencoCarrossel(atletas));
+      // ex-atletas (ativo = false) saem do elenco, mas continuam nas estatísticas
+      executarSeguro("elenco",     () => inicializarElencoCarrossel(atletas.filter((a) => a.ativo !== false)));
     })
     .catch((err) => {
       console.error("Erro ao carregar dados.json", err);
@@ -1545,7 +1601,6 @@ function ativarDiagnostico() {
 
 document.addEventListener("DOMContentLoaded", () => {
   ativarDiagnostico();
-  executarSeguro("noticias", renderNews);
   executarSeguro("menu", setupNavToggle);
   executarSeguro("rolagem suave", setupSmoothScroll);
   carregarDadosExternos();

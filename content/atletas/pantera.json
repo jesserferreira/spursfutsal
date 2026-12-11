@@ -1,0 +1,32 @@
+{
+  "id": 12,
+  "nome": "Pantera",
+  "idade": 34,
+  "posicao": "Goleiro",
+  "foto": "image/atleta/pantera.png",
+  "ativo": true,
+  "ordem": 12,
+  "estatisticas": [
+    {
+      "temporada": "2024",
+      "gols": 0,
+      "golsSofridos": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2025",
+      "gols": 0,
+      "golsSofridos": 0,
+      "assistencias": 0,
+      "jogos": 0
+    },
+    {
+      "temporada": "2026",
+      "gols": 0,
+      "golsSofridos": 0,
+      "assistencias": 0,
+      "jogos": 0
+    }
+  ]
+}

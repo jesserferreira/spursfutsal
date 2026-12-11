@@ -1,0 +1,15 @@
+# Cabeçalhos HTTP do Cloudflare Pages
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+
+# Dados sempre conferidos com o servidor: alteração feita no painel aparece logo
+/dados.json
+  Cache-Control: no-cache
+
+# Painel: fora dos buscadores e sem cache
+/admin/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
