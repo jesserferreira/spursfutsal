@@ -47,6 +47,41 @@ function formatarDataBR(iso) {
   return d ? d.toLocaleDateString("pt-BR") : "Data a definir";
 }
 
+// Data de nascimento -> {ano, mes, dia}. Formatos aceitos no dados.json:
+//   "1998-05-17"  ou  "17/05/1998"   (data completa: idade exata)
+//   "1998-05"     ou  "05/1998"      (só mês/ano: considera o dia 1)
+function parseNascimento(valor) {
+  const v = String(valor ?? "").trim();
+  if (!v) return null;
+
+  let m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(v);                 // AAAA-MM[-DD]
+  let ano, mes, dia;
+  if (m) {
+    [ano, mes, dia] = [+m[1], +m[2], m[3] ? +m[3] : 1];
+  } else if ((m = /^(?:(\d{1,2})\/)?(\d{1,2})\/(\d{4})$/.exec(v))) {     // [DD/]MM/AAAA
+    [ano, mes, dia] = [+m[3], +m[2], m[1] ? +m[1] : 1];
+  } else {
+    return null;
+  }
+
+  if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return null;
+  return { ano, mes, dia };
+}
+
+// Idade de hoje a partir de "dataNascimento". Sem data válida, usa o campo antigo "idade".
+function calcularIdade(atleta, hoje = hojeLocal()) {
+  const n = parseNascimento(atleta?.dataNascimento);
+  if (n) {
+    let idade = hoje.getFullYear() - n.ano;
+    const mesHoje = hoje.getMonth() + 1;
+    if (mesHoje < n.mes || (mesHoje === n.mes && hoje.getDate() < n.dia)) idade--;   // ainda não fez aniversário
+    if (idade >= 0 && idade < 120) return idade;
+  }
+
+  const legado = Number(atleta?.idade);
+  return Number.isFinite(legado) && legado > 0 ? legado : null;
+}
+
 // Escapa texto vindo de dados (JSON/Firestore) antes de entrar em innerHTML
 function escapeHTML(valor) {
   return String(valor ?? "").replace(/[&<>"']/g, (c) => ({
@@ -68,6 +103,410 @@ function temPlacar(jogo) {
     jogo.status === "finalizado" &&
     jogo.placarMandante != null &&
     jogo.placarVisitante != null
+  );
+}
+
+// =======================
+// CONFIGURAÇÃO DO SITE E CONTATO
+// Os valores abaixo são o padrão. Para mudar sem mexer no código, preencha o bloco
+// "site" do dados.json (email, whatsapp, assuntoEmail).
+// =======================
+
+const SITE_PADRAO = {
+  email: "spursfutsal.sapucaiadosul@gmail.com",
+  whatsapp: "",                                   // só números com DDI+DDD. Ex.: 5551999999999
+  assuntoEmail: "Contato pelo site do Spurs Futsal",
+};
+
+let siteConfig = { ...SITE_PADRAO };
+
+function soDigitos(valor) {
+  return String(valor ?? "").replace(/\D/g, "");
+}
+
+// Só aceita links http/https (bloqueia "javascript:" e similares). Sem protocolo
+// (ex.: "www.empresa.com.br") assume https.
+function urlSegura(valor) {
+  let u = String(valor ?? "").trim();
+  if (!u) return "";
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = "https://" + u.replace(/^\/+/, "");
+  try {
+    const x = new URL(u);
+    return x.protocol === "http:" || x.protocol === "https:" ? x.href : "";
+  } catch (_) {
+    return "";
+  }
+}
+
+// imagens: caminho relativo ou http(s); nada de outros protocolos
+function srcSegura(valor) {
+  const u = String(valor ?? "").trim();
+  if (!u) return "";
+  if (/^[a-z][a-z0-9+.-]*:/i.test(u)) return urlSegura(u);
+  return u;
+}
+
+function criar(tag, classe, texto) {
+  const el = document.createElement(tag);
+  if (classe) el.className = classe;
+  if (texto) el.textContent = texto;
+  return el;
+}
+
+// Links de contato para o MESMO e-mail: app de e-mail (mailto), Gmail no navegador e WhatsApp
+function linksContato(assunto, corpo) {
+  const email = siteConfig.email;
+  const subj = assunto || siteConfig.assuntoEmail;
+  const extra = corpo ? `&body=${encodeURIComponent(corpo)}` : "";
+  const zap = soDigitos(siteConfig.whatsapp);
+
+  return {
+    mailto: `mailto:${email}?subject=${encodeURIComponent(subj)}${extra}`,
+    gmail:
+      `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(email)}` +
+      `&su=${encodeURIComponent(subj)}${extra}`,
+    outlook:
+      `https://outlook.live.com/mail/0/deeplink/compose?to=${encodeURIComponent(email)}` +
+      `&subject=${encodeURIComponent(subj)}${extra}`,
+    yahoo:
+      `https://compose.mail.yahoo.com/?to=${encodeURIComponent(email)}` +
+      `&subject=${encodeURIComponent(subj)}${extra}`,
+    whatsapp: zap ? `https://wa.me/${zap}?text=${encodeURIComponent(corpo || subj)}` : "",
+  };
+}
+
+// Copia texto: API moderna e, se o navegador (ex.: Instagram) bloquear, método antigo
+async function copiarTexto(texto) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(texto);
+      return true;
+    }
+  } catch (_) { /* cai no método antigo */ }
+
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = texto;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, texto.length);
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch (_) {
+    return false;
+  }
+}
+
+// Rodapé: o e-mail é um link (mailto). Chamada no carregamento e quando o dados.json chega.
+function configurarContato(site) {
+  if (site !== undefined) siteConfig = { ...SITE_PADRAO, ...(site || {}) };
+
+  const link = document.getElementById("contatoEmail");
+  if (link) {
+    link.textContent = siteConfig.email;
+    link.href = linksContato().mailto;
+  }
+}
+
+// =======================
+// POPUP "ESCOLHA ONDE ESTÁ O SEU E-MAIL"
+// Um botão só: o usuário escolhe Gmail, Outlook, Yahoo ou o app de e-mail do aparelho.
+// =======================
+
+let modalEmailEl = null;
+let modalFocoAnterior = null;
+let modalFeedbackTimer = null;
+
+function fecharModalEmail() {
+  if (!modalEmailEl || modalEmailEl.hidden) return;
+  modalEmailEl.hidden = true;
+  document.body.classList.remove("modal-aberto");
+  document.removeEventListener("keydown", aoTeclarModalEmail, true);
+  clearTimeout(modalFeedbackTimer);
+  if (modalFocoAnterior && typeof modalFocoAnterior.focus === "function") modalFocoAnterior.focus();
+}
+
+// Esc fecha; Tab fica preso dentro do popup (acessibilidade)
+function aoTeclarModalEmail(e) {
+  if (e.key === "Escape") { e.preventDefault(); fecharModalEmail(); return; }
+  if (e.key !== "Tab" || !modalEmailEl) return;
+
+  const focaveis = [...modalEmailEl.querySelectorAll("a[href], button")].filter((el) => !el.hidden);
+  if (!focaveis.length) return;
+  const primeiro = focaveis[0];
+  const ultimo = focaveis[focaveis.length - 1];
+
+  if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+  else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+}
+
+function montarModalEmail() {
+  const overlay = criar("div", "modal-overlay");
+  overlay.id = "modalEmail";
+  overlay.hidden = true;
+
+  const caixa = criar("div", "modal-caixa");
+  caixa.setAttribute("role", "dialog");
+  caixa.setAttribute("aria-modal", "true");
+  caixa.setAttribute("aria-labelledby", "modalEmailTitulo");
+
+  const fechar = criar("button", "modal-fechar", "×");
+  fechar.type = "button";
+  fechar.setAttribute("aria-label", "Fechar");
+  fechar.addEventListener("click", fecharModalEmail);
+
+  const titulo = criar("h3", "modal-titulo", "Como você quer enviar o ");
+  titulo.appendChild(criar("span", "sem-quebra", "e-mail?"));   // não quebra "e-" / "mail?" em duas linhas
+  titulo.id = "modalEmailTitulo";
+
+  const texto = criar("p", "modal-texto");
+  const lista = criar("ul", "modal-opcoes");
+  const feedback = criar("p", "modal-feedback");
+  feedback.setAttribute("role", "status");
+  feedback.setAttribute("aria-live", "polite");
+
+  caixa.append(fechar, titulo, texto, lista, feedback);
+  overlay.appendChild(caixa);
+
+  // clique no fundo escuro fecha
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) fecharModalEmail(); });
+
+  document.body.appendChild(overlay);
+  modalEmailEl = overlay;
+  return overlay;
+}
+
+function abrirModalEmail(assunto, corpo) {
+  const links = linksContato(assunto, corpo);
+  const overlay = modalEmailEl || montarModalEmail();
+  modalFocoAnterior = document.activeElement;
+
+  const texto = overlay.querySelector(".modal-texto");
+  const lista = overlay.querySelector(".modal-opcoes");
+  const feedback = overlay.querySelector(".modal-feedback");
+
+  texto.textContent = "Escolha onde está o seu e-mail. A mensagem abre já preenchida para ";
+  texto.appendChild(criar("strong", "", siteConfig.email));
+  texto.appendChild(document.createTextNode("."));
+  feedback.textContent = "";
+  feedback.classList.remove("erro");
+  lista.textContent = "";
+
+  const opcao = (tag, rotulo, icone, classeIcone) => {
+    const li = document.createElement("li");
+    const el = criar(tag, "modal-opcao");
+    el.appendChild(criar("span", `modal-icone ${classeIcone}`, icone));
+    el.appendChild(criar("span", "modal-rotulo", rotulo));
+    if (tag === "button") el.type = "button";
+    li.appendChild(el);
+    lista.appendChild(li);
+    return el;
+  };
+
+  const link = (rotulo, icone, classeIcone, href, novaAba) => {
+    const a = opcao("a", rotulo, icone, classeIcone);
+    a.href = href;
+    if (novaAba) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+    // fecha o popup logo depois de iniciar o redirecionamento
+    a.addEventListener("click", () => setTimeout(fecharModalEmail, 250));
+    return a;
+  };
+
+  link("Gmail", "G", "modal-icone--gmail", links.gmail, true);
+  link("Outlook", "O", "modal-icone--outlook", links.outlook, true);
+  link("Yahoo Mail", "Y", "modal-icone--yahoo", links.yahoo, true);
+  link("App de e-mail do aparelho", "@", "modal-icone--app", links.mailto, false);
+  if (links.whatsapp) link("WhatsApp", "W", "modal-icone--whats", links.whatsapp, true);
+
+  const copiar = opcao("button", "Copiar o e-mail", "⧉", "modal-icone--copiar");
+  copiar.addEventListener("click", async () => {
+    const ok = await copiarTexto(siteConfig.email);
+    feedback.classList.toggle("erro", !ok);
+    feedback.textContent = ok
+      ? "E-mail copiado! Cole no seu aplicativo de e-mail."
+      : "Não foi possível copiar. Anote: " + siteConfig.email;
+    clearTimeout(modalFeedbackTimer);
+    if (ok) modalFeedbackTimer = setTimeout(fecharModalEmail, 1800);
+  });
+
+  overlay.hidden = false;
+  document.body.classList.add("modal-aberto");
+  document.addEventListener("keydown", aoTeclarModalEmail, true);
+
+  const primeiro = lista.querySelector("a, button");
+  if (primeiro) primeiro.focus();
+}
+
+// =======================
+// PATROCINADORES
+// dados.json -> "patrocinadores": [ { nome, logo, site, categoria, descricao,
+//   contatos: { whatsapp, telefone, email, instagram }, mostrarContato, ativo, ordem } ]
+// =======================
+
+const CATEGORIAS_PATROCINIO = [
+  { chave: "ouro",  titulo: "Patrocinadores Ouro" },
+  { chave: "prata", titulo: "Patrocinadores Prata" },
+  { chave: "apoio", titulo: "Apoiadores" },
+];
+
+function handleInstagram(valor) {
+  let v = String(valor ?? "").trim();
+  if (!v) return "";
+  v = v.replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").split(/[/?#]/)[0];
+  return /^[A-Za-z0-9._]{1,30}$/.test(v) ? v : "";
+}
+
+function criarContatosPatrocinador(contatos) {
+  const lista = criar("ul", "sponsor-contacts");
+  const add = (rotulo, href, externo) => {
+    const li = document.createElement("li");
+    const a = criar("a", "sponsor-chip", rotulo);
+    a.href = href;
+    if (externo) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+    li.appendChild(a);
+    lista.appendChild(li);
+  };
+
+  const zap = soDigitos(contatos.whatsapp);
+  if (zap.length >= 10) add("WhatsApp", `https://wa.me/${zap}`, true);
+
+  const tel = soDigitos(contatos.telefone);
+  if (tel.length >= 8) add(String(contatos.telefone).trim(), `tel:${tel}`, false);
+
+  const mail = String(contatos.email ?? "").trim();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) add(mail, `mailto:${mail}`, false);
+
+  const insta = handleInstagram(contatos.instagram);
+  if (insta) add(`@${insta}`, `https://www.instagram.com/${insta}/`, true);
+
+  return lista.children.length ? lista : null;
+}
+
+function criarCardPatrocinador(p, categoria) {
+  const card = criar("article", `sponsor-card sponsor-card--${categoria}`);
+  const nome = String(p.nome || "Patrocinador");
+  const site = urlSegura(p.site);
+
+  // logo: se houver site, a imagem é um link que abre em NOVA ABA
+  const logoBox = site ? criar("a", "sponsor-logo") : criar("div", "sponsor-logo");
+  if (site) {
+    logoBox.href = site;
+    logoBox.target = "_blank";
+    logoBox.rel = "noopener noreferrer sponsored";
+    logoBox.title = `Visitar ${nome}`;
+    logoBox.setAttribute("aria-label", `Visitar o site de ${nome} (abre em nova aba)`);
+  }
+
+  const mostrarNome = () => {
+    logoBox.textContent = "";
+    logoBox.appendChild(criar("span", "sponsor-fallback", nome));
+  };
+
+  const logoSrc = srcSegura(p.logo);
+  if (logoSrc) {
+    const img = document.createElement("img");
+    img.alt = `Logo ${nome}`;
+    img.decoding = "async";
+    img.addEventListener("error", mostrarNome);   // logo ausente: mostra o nome no lugar
+    img.src = logoSrc;
+    logoBox.appendChild(img);
+  } else {
+    mostrarNome();
+  }
+  card.appendChild(logoBox);
+
+  card.appendChild(criar("h4", "sponsor-name", nome));
+  if (p.descricao) card.appendChild(criar("p", "sponsor-desc", String(p.descricao)));
+
+  if (site) {
+    const visitar = criar("a", "sponsor-visit", "Visitar site");
+    visitar.href = site;
+    visitar.target = "_blank";
+    visitar.rel = "noopener noreferrer sponsored";
+    visitar.setAttribute("aria-label", `Visitar o site de ${nome} (abre em nova aba)`);
+    card.appendChild(visitar);
+  }
+
+  // contatos só aparecem quando o patrocinador AUTORIZOU (mostrarContato: true)
+  if (p.mostrarContato === true && p.contatos) {
+    const contatos = criarContatosPatrocinador(p.contatos);
+    if (contatos) card.appendChild(contatos);
+  }
+
+  return card;
+}
+
+// Convite para quem quer patrocinar: um único botão que abre o popup de e-mail
+function criarCtaPatrocinio(titulo, texto, rotuloBotao) {
+  const cta = criar("div", "sponsors-cta");
+  cta.appendChild(criar("h3", "", titulo));
+  cta.appendChild(criar("p", "", texto));
+
+  const botao = criar("button", "btn", rotuloBotao || "Quero ser patrocinador");
+  botao.type = "button";
+  botao.addEventListener("click", () =>
+    abrirModalEmail(
+      "Quero patrocinar o Spurs Futsal",
+      "Olá! Tenho interesse em patrocinar o Spurs Futsal. Podemos conversar?"
+    )
+  );
+  cta.appendChild(botao);
+  return cta;
+}
+
+function criarEstadoVazioPatrocinio() {
+  const box = criar("div", "sponsors-empty");
+  const slots = criar("div", "sponsors-slots");
+  for (let i = 0; i < 3; i++) slots.appendChild(criar("div", "sponsor-slot", "Sua marca aqui"));
+  box.appendChild(slots);
+  box.appendChild(
+    criarCtaPatrocinio(
+      "Sua marca pode estar aqui",
+      "Seja patrocinador do Spurs Futsal e coloque sua marca em destaque no site do time."
+    )
+  );
+  return box;
+}
+
+function renderPatrocinadores(lista) {
+  const area = document.getElementById("sponsorsContent");
+  if (!area) return;
+  area.textContent = "";
+
+  const ativos = (Array.isArray(lista) ? lista : [])
+    .filter((p) => p && p.ativo !== false && (p.nome || p.logo))
+    .sort((a, b) => (a.ordem ?? 999) - (b.ordem ?? 999));
+
+  if (!ativos.length) {
+    area.appendChild(criarEstadoVazioPatrocinio());
+    return;
+  }
+
+  const conhecidas = CATEGORIAS_PATROCINIO.map((c) => c.chave);
+  const categoriaDe = (p) => (conhecidas.includes(p.categoria) ? p.categoria : "apoio");
+
+  CATEGORIAS_PATROCINIO.forEach(({ chave, titulo }) => {
+    const grupo = ativos.filter((p) => categoriaDe(p) === chave);
+    if (!grupo.length) return;
+
+    const bloco = criar("div", "sponsors-group");
+    bloco.appendChild(criar("h3", "sponsors-group-title", titulo));
+    const grade = criar("div", `sponsors-grid sponsors-grid--${chave}`);
+    grupo.forEach((p) => grade.appendChild(criarCardPatrocinador(p, chave)));
+    bloco.appendChild(grade);
+    area.appendChild(bloco);
+  });
+
+  area.appendChild(
+    criarCtaPatrocinio(
+      "Quer ver sua marca aqui?",
+      "Fale com a gente e conheça as formas de apoiar o Spurs Futsal.",
+      "Falar com o Spurs"
+    )
   );
 }
 
@@ -165,9 +604,12 @@ function carregarDadosExternos() {
       executarSeguro("artilharia", () => inicializarArtilhariaEAassistencias(atletas));
       executarSeguro("galeria",    () => iniciarGaleria(galeria));
       executarSeguro("elenco",     () => inicializarElencoCarrossel(atletas));
+      executarSeguro("contato",    () => configurarContato(dados.site));
+      executarSeguro("patrocinadores", () => renderPatrocinadores(dados.patrocinadores));
     })
     .catch((err) => {
       console.error("Erro ao carregar dados.json", err);
+      executarSeguro("patrocinadores", () => renderPatrocinadores([]));
       if (window.__logSpurs) window.__logSpurs("ERRO dados.json: " + (err && err.message));
     });
 }
@@ -457,6 +899,33 @@ function inicializarHistoricoCalendario(jogos) {
 // ARTILHARIA & ASSISTÊNCIAS
 // =======================
 
+// ----- regras de exibição da artilharia -----
+
+function numero(valor) {
+  const n = Number(valor);
+  return Number.isFinite(n) ? n : 0;
+}
+
+// O atleta só aparece na temporada se ALGUM destes campos for diferente de zero.
+// (jogou 1 vez e não marcou nem deu assistência = aparece; tudo zero = não aparece)
+function temDadoNaTemporada(stats) {
+  return !!stats && ["gols", "assistencias", "jogos", "golsSofridos"].some((c) => numero(stats[c]) !== 0);
+}
+
+function ehGoleiro(atleta) {
+  return String(atleta?.posicao ?? "").toLowerCase().includes("goleiro");
+}
+
+// Ordena e calcula a colocação (empate divide a mesma colocação -> mesma medalha)
+function ordenarEClassificar(lista, comparar, empatados) {
+  lista.sort(comparar);
+  lista.forEach((item, i) => {
+    item.rank = i > 0 && empatados(lista[i - 1], item) ? lista[i - 1].rank : i;
+  });
+}
+
+const porNome = (a, b) => String(a.nome).localeCompare(String(b.nome), "pt-BR");
+
 function inicializarArtilhariaEAassistencias(atletas) {
   const selectTemporada = document.getElementById("temporadaSelect");
   const tbodyGols = document.getElementById("tbodyGols");
@@ -475,6 +944,7 @@ function inicializarArtilhariaEAassistencias(atletas) {
   });
 
   const temporadasOrdenadas = [...temporadasSet].sort((a, b) => b - a);
+  if (!temporadasOrdenadas.length) return;
 
   selectTemporada.innerHTML = "";
   temporadasOrdenadas.forEach((t) => {
@@ -484,7 +954,11 @@ function inicializarArtilhariaEAassistencias(atletas) {
     selectTemporada.appendChild(opt);
   });
 
-  selectTemporada.value = temporadasOrdenadas[0];
+  // abre na temporada mais recente QUE TENHA DADOS (a mais nova costuma estar zerada no começo do ano)
+  const temporadaPadrao =
+    temporadasOrdenadas.find((t) => atletas.some((a) => temDadoNaTemporada(a.temporadas?.[t]))) ||
+    temporadasOrdenadas[0];
+  selectTemporada.value = temporadaPadrao;
 
   // ----------------------------
   // RENDERIZA AS TABELAS
@@ -502,36 +976,45 @@ function inicializarArtilhariaEAassistencias(atletas) {
 
     atletas.forEach((a) => {
       const stats = a.temporadas?.[temporada];
-      if (!stats) return;
+      if (!temDadoNaTemporada(stats)) return;      // tudo zerado: fora da lista
 
-      listaGols.push({ ...a, valor: stats.gols, jogos: stats.jogos || 0 });
-      listaAssist.push({
-        ...a,
-        valor: stats.assistencias,
-        jogos: stats.jogos || 0,
-      });
+      const jogos = numero(stats.jogos);
 
-      if (
-        a.posicao?.toLowerCase().includes("goleiro") &&
-        stats.golsSofridos != null &&
-        !listaGoleiros.some((g) => g.nome === a.nome)
-      ) {
+      listaGols.push({ ...a, valor: numero(stats.gols), jogos });
+      listaAssist.push({ ...a, valor: numero(stats.assistencias), jogos });
+
+      if (ehGoleiro(a)) {
         listaGoleiros.push({
           ...a,
-          valor: stats.golsSofridos,
-          assistencias: stats.assistencias ?? 0,
-          jogos: stats.jogos || 0,
+          valor: numero(stats.golsSofridos),
+          assistencias: numero(stats.assistencias),
+          jogos,
         });
       }
     });
 
-    listaGols.sort((a, b) => b.valor - a.valor);
-    listaAssist.sort((a, b) => b.valor - a.valor);
-    listaGoleiros.sort((a, b) => a.valor - b.valor);
+    // artilharia / assistências: mais gols (ou assistências); empate -> menos jogos; depois nome
+    // com gols: menos jogos é melhor (mais eficiente). Zerados: quem jogou mais aparece antes.
+    const maisValor = (a, b) =>
+      b.valor - a.valor ||
+      (a.valor > 0 ? a.jogos - b.jogos : b.jogos - a.jogos) ||
+      porNome(a, b);
+    const mesmoValor = (a, b) => a.valor === b.valor && a.jogos === b.jogos;
+    ordenarEClassificar(listaGols, maisValor, mesmoValor);
+    ordenarEClassificar(listaAssist, maisValor, mesmoValor);
 
-    renderLista(listaGols, tbodyGols);
-    renderLista(listaAssist, tbodyAssist);
-    renderLista(listaGoleiros, tbodyGoleiros);
+    // goleiro menos vazado: quem jogou vem primeiro; menos gols sofridos; empate -> mais jogos
+    ordenarEClassificar(
+      listaGoleiros,
+      (a, b) =>
+        (b.jogos > 0) - (a.jogos > 0) || a.valor - b.valor || b.jogos - a.jogos || porNome(a, b),
+      mesmoValor
+    );
+
+    // medalha só para quem tem número que a justifique
+    renderLista(listaGols, tbodyGols, (a) => a.valor > 0, 3);
+    renderLista(listaAssist, tbodyAssist, (a) => a.valor > 0, 3);
+    renderLista(listaGoleiros, tbodyGoleiros, (a) => a.jogos > 0, 4);
 
     ativarLazyFade(tbodyGols);
     ativarLazyFade(tbodyAssist);
@@ -541,16 +1024,26 @@ function inicializarArtilhariaEAassistencias(atletas) {
   // ----------------------------
   // RENDERIZA UMA LISTA
   // ----------------------------
-  function renderLista(lista, tbody) {
-    lista.forEach((a, idx) => {
-      const medalha =
-        idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : "";
+  function renderLista(lista, tbody, merecerMedalha, colunas) {
+    if (!lista.length) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = colunas;
+      td.className = "tabela-vazia";
+      td.textContent = "Nenhum dado registrado nesta temporada.";
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    lista.forEach((a) => {
+      const medalha = a.rank <= 2 && merecerMedalha(a) ? ["🥇", "🥈", "🥉"][a.rank] : "";
 
       const tr = document.createElement("tr");
 
       // Coluna extra de assistências para goleiros
       const colExtra = tbody.id === "tbodyGoleiros"
-        ? `<td>${a.assistencias ?? 0}</td>`
+        ? `<td>${escapeHTML(a.assistencias ?? 0)}</td>`
         : "";
 
       // O flex fica numa <div> DENTRO do <td>. Aplicar display:flex no próprio
@@ -606,12 +1099,14 @@ function inicializarElencoCarrossel(atletas) {
     img.addEventListener("load",  () => { img.style.opacity = "1"; });
     img.addEventListener("error", () => { img.style.opacity = "1"; });
 
+    const idade = calcularIdade(a);       // calculada pela data de nascimento (dados.json)
+
     const info = document.createElement("div");
     info.className = "jogador-info";
     info.innerHTML = `
       <strong>${escapeHTML(a.nome)}</strong>
       <span class="jogador-cargo">${escapeHTML(a.posicao || "Atleta")}</span>
-      ${a.idade ? `<span class="jogador-idade">${escapeHTML(a.idade)} anos</span>` : ""}
+      ${idade != null ? `<span class="jogador-idade">${escapeHTML(idade)} anos</span>` : ""}
     `;
 
     card.appendChild(img);
@@ -749,14 +1244,14 @@ function inicializarElencoCarrossel(atletas) {
     e.preventDefault();
     pausarPorUsuario();
     scrollParaIndex(index + 1, true);
-    agendarRetomada(1500);
+    agendarRetomada(5000);
   });
 
   btnPrev?.addEventListener("click", (e) => {
     e.preventDefault();
     pausarPorUsuario();
     scrollParaIndex(index - 1, true);
-    agendarRetomada(1500);
+    agendarRetomada(5000);
   });
 
   // ----------------------------
@@ -766,7 +1261,7 @@ function inicializarElencoCarrossel(atletas) {
     card.addEventListener("click", () => {
       pausarPorUsuario();
       scrollParaIndex(i, true);
-      agendarRetomada(1500);
+      agendarRetomada(5000);
     });
   });
 
@@ -786,7 +1281,7 @@ function inicializarElencoCarrossel(atletas) {
     pausarPorUsuario();
     clearTimeout(scrollEndTimer);
     scrollEndTimer = setTimeout(sincronizarComScroll, 100);
-    agendarRetomada(1500);
+    agendarRetomada(4000);
   }, { passive: true });
 
   // ----------------------------
@@ -802,8 +1297,8 @@ function inicializarElencoCarrossel(atletas) {
     clearTimeout(scrollEndTimer);
   }, { passive: true });
 
-  viewport.addEventListener("touchend",    () => agendarRetomada(1500), { passive: true });
-  viewport.addEventListener("touchcancel", () => agendarRetomada(1500), { passive: true });
+  viewport.addEventListener("touchend",    () => agendarRetomada(4000), { passive: true });
+  viewport.addEventListener("touchcancel", () => agendarRetomada(4000), { passive: true });
 
   // Hover só em aparelhos com mouse (no toque o mouseenter "emulado" travava o autoplay)
   if (window.matchMedia("(hover: hover)").matches) {
@@ -887,6 +1382,21 @@ function ativarLowPerformanceAuto() {
 }
 
 document.addEventListener("DOMContentLoaded", ativarLowPerformanceAuto);
+
+// Dimensiona a foto (em px) para caber na caixa mantendo a proporção. Assim a borda azul
+// fica colada na imagem em qualquer formato (retrato, paisagem ou quase quadrada),
+// sem faixas escuras sobrando dentro da moldura.
+function ajustarFotoNaCaixa(img, caixaW, caixaH) {
+  const nw = img.naturalWidth, nh = img.naturalHeight;
+  if (!nw || !nh || caixaW <= 8 || caixaH <= 8) return;
+  const borda = 4;                                   // 2px de cada lado
+  const escala = Math.min((caixaW - borda) / nw, (caixaH - borda) / nh);
+  img.style.boxSizing = "content-box";
+  img.style.maxWidth = "none";
+  img.style.maxHeight = "none";
+  img.style.width = Math.max(1, Math.round(nw * escala)) + "px";
+  img.style.height = Math.max(1, Math.round(nh * escala)) + "px";
+}
 
 // =======================
 // GALERIA – ESCOLHE O MODO POR LARGURA
@@ -984,9 +1494,9 @@ function iniciarGaleriaMobile(galeria) {
     img.draggable = false;
     img.decoding = "async";
 
-    // classifica retrato/paisagem para a borda azul abraçar a foto
+    // encaixa a foto no item (borda azul colada na imagem, qualquer proporção)
     const aoCarregar = () => {
-      img.classList.add(img.naturalWidth >= img.naturalHeight ? "paisagem" : "retrato");
+      ajustarFotoNaCaixa(img, item.clientWidth, item.clientHeight);
       img.classList.add("carregada");
     };
     img.addEventListener("load", aoCarregar);
@@ -1034,6 +1544,8 @@ function iniciarGaleriaMobile(galeria) {
     let melhor = 0, melhorDist = Infinity;
 
     itens.forEach((it, i) => {
+      const foto = it.querySelector("img");
+      if (foto) ajustarFotoNaCaixa(foto, it.clientWidth, it.clientHeight);   // acompanha rotação/redimensionamento
       const d = Math.abs(it.offsetLeft + it.offsetWidth / 2 - centro);
       if (d < melhorDist) { melhorDist = d; melhor = i; }
       const n = Math.min(1, d / Math.max(1, it.offsetWidth * 0.9));
@@ -1110,7 +1622,7 @@ function iniciarGaleriaMobile(galeria) {
       return;
     }
     pausarPorUsuario();                 // veio do dedo/trackpad
-    agendarRetomada(1500);
+    agendarRetomada(4000);
   }, { passive: true });
 
   L.on(scroller, "touchstart", () => {
@@ -1120,13 +1632,13 @@ function iniciarGaleriaMobile(galeria) {
     clearTimeout(programaticoTimer);
     clearTimeout(scrollEndTimer);
   }, { passive: true });
-  L.on(scroller, "touchend",    () => agendarRetomada(1500), { passive: true });
-  L.on(scroller, "touchcancel", () => agendarRetomada(1500), { passive: true });
+  L.on(scroller, "touchend",    () => agendarRetomada(4000), { passive: true });
+  L.on(scroller, "touchcancel", () => agendarRetomada(4000), { passive: true });
 
   // teclado (acessibilidade)
   L.on(scroller, "keydown", (e) => {
-    if (e.key === "ArrowRight") { e.preventDefault(); pausarPorUsuario(); irPara(index + 1); agendarRetomada(1500); }
-    if (e.key === "ArrowLeft")  { e.preventDefault(); pausarPorUsuario(); irPara(index - 1); agendarRetomada(1500); }
+    if (e.key === "ArrowRight") { e.preventDefault(); pausarPorUsuario(); irPara(index + 1); agendarRetomada(5000); }
+    if (e.key === "ArrowLeft")  { e.preventDefault(); pausarPorUsuario(); irPara(index - 1); agendarRetomada(5000); }
   });
 
   L.on(window, "resize", agendarEfeito);
@@ -1194,8 +1706,9 @@ function iniciarGaleria3D(galeria) {
   // ----------------------------
   function getDims() {
     const w = container.offsetWidth;
+    const h = container.offsetHeight || (stage ? stage.clientHeight : 0) || 520;
 
-    if (w <= 480) {                      // celular
+    if (w <= 480) {                      // celular (modo 3D só se o modo nativo falhar)
       return { slotW: Math.round(w * 0.78), slotH: Math.round(w * 0.78 * 1.25),
                espacoX: Math.round(w * 0.82), rotateY: 18, translateZ: 40, mostrarAte: 1 };
     }
@@ -1203,7 +1716,15 @@ function iniciarGaleria3D(galeria) {
       return { slotW: Math.round(w * 0.55), slotH: Math.round(w * 0.55 * 1.3),
                espacoX: Math.round(w * 0.52), rotateY: 22, translateZ: 60, mostrarAte: 1 };
     }
-    return { slotW: 380, slotH: 480, espacoX: 240, rotateY: 28, translateZ: 80, mostrarAte: 2 };
+
+    // Desktop / monitores pequenos: o slide se adapta à ALTURA do palco (sobra espaço
+    // para o zoom 3D do slide ativo, ~7%) e à LARGURA (só mostra os vizinhos que cabem).
+    const slotH = Math.max(240, Math.min(480, Math.floor(h / 1.14)));
+    const slotW = Math.round(slotH * 380 / 480);
+    const espacoX = Math.round(slotW * 0.63);
+    // o 2º vizinho pode aparecer levemente cortado na borda (como no desenho original), mas não muito
+    const cabeSegundoVizinho = 2 * espacoX + slotW * 0.36 <= w / 2 - 8 + slotW * 0.14;
+    return { slotW, slotH, espacoX, rotateY: 28, translateZ: 80, mostrarAte: cabeSegundoVizinho ? 2 : 1 };
   }
 
   // ----------------------------
@@ -1238,11 +1759,10 @@ function iniciarGaleria3D(galeria) {
 
     const img = slide.querySelector("img");
     img.addEventListener("load", () => {
-      const ratio = img.naturalWidth / img.naturalHeight;
-      img.style.width  = ratio >= 1 ? "100%" : "auto";
-      img.style.height = ratio >= 1 ? "auto"  : "100%";
       img.style.opacity = "1";
+      render();                       // aplica o tamanho exato da foto (borda tangente)
     });
+    img.addEventListener("error", () => { img.style.opacity = "1"; });
     img.src = item.imagem;
 
     container.appendChild(slide);
@@ -1279,6 +1799,7 @@ function iniciarGaleria3D(galeria) {
 
       slide.style.width         = `${slotW}px`;
       slide.style.height        = `${slotH}px`;
+      ajustarFotoNaCaixa(slide.querySelector("img"), slotW, slotH);
       slide.style.opacity       = String(opa);
       slide.style.zIndex        = String(Math.max(0, 10 - Math.round(abs)));
       slide.style.pointerEvents = opa > 0.05 ? "auto" : "none";
@@ -1442,7 +1963,7 @@ function iniciarGaleria3D(galeria) {
 
     const distancia = Math.abs(alvo - pos);
     animarPara(alvo, duracaoPadrao() ? 380 + Math.min(3, distancia) * 110 : 0);
-    agendarRetomada(1500);
+    agendarRetomada(3000);
   }
 
   L.on(container, "pointerup", soltar);
@@ -1457,7 +1978,7 @@ function iniciarGaleria3D(galeria) {
       if (i === ((Math.round(pos) % total) + total) % total) return;
       pararAutoplay();
       irPara(i);
-      agendarRetomada(1500);
+      agendarRetomada(4000);
     });
   });
 
@@ -1548,5 +2069,6 @@ document.addEventListener("DOMContentLoaded", () => {
   executarSeguro("noticias", renderNews);
   executarSeguro("menu", setupNavToggle);
   executarSeguro("rolagem suave", setupSmoothScroll);
+  executarSeguro("contato", () => configurarContato());
   carregarDadosExternos();
 });
