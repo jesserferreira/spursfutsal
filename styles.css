@@ -527,7 +527,7 @@ img {
 .galeria-stage {
   position: relative;
   width: 100%;
-  height: clamp(420px, 65vh, 820px);
+  height: clamp(500px, 66vh, 820px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1521,8 +1521,31 @@ body.low-performance .galeria-slide {
    ========================================================= */
 
 @media (max-width: 1024px) {
-    /* A arte completa "quebra" quando o hero empilha: mantém SÓ O ESCUDO, em
-       destaque no topo, e o texto começa logo abaixo (sem sobrepor a arte). */
+    .cards-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .dupla-tabela-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .footer-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+/* faixa intermediária (901-1100px, ex.: monitor 1024x768): a coluna do texto é mais estreita,
+   então o título acompanha a largura e continua numa linha só */
+@media (min-width: 901px) and (max-width: 1100px) {
+    .hero h1 {
+        font-size: min(40px, 3.7vw);
+    }
+}
+
+/* HERO EMPILHADO (tablet em pé e celular, até 900px): a arte completa "quebra" aqui,
+   então fica SÓ O ESCUDO, em destaque no topo, e o texto começa logo abaixo.
+   Monitores 1024x768 (≈1007px úteis) ficam acima disso: duas colunas + arte completa. */
+@media (max-width: 900px) {
     .hero {
         --escudo-h: clamp(190px, 54vw, 340px);
         padding-top: calc(var(--escudo-h) + 20px);
@@ -1543,17 +1566,32 @@ body.low-performance .galeria-slide {
     .hero-grid {
         grid-template-columns: 1fr;
     }
+}
 
-    .cards-grid {
-        grid-template-columns: 1fr 1fr;
+/* CELULAR (até 600px): o escudo vira o FUNDO do título "Spurs, mais que futebol" */
+@media (max-width: 600px) {
+    .hero {
+        --hero-escudo-opacidade: 0.4;   /* <- ajuste aqui: 0 = invisível ... 1 = opaco */
+        --escudo-h: min(104vw, 420px);
+        padding-top: 52px;
+        padding-bottom: 60px;
     }
 
-    .dupla-tabela-grid {
-        grid-template-columns: 1fr 1fr;
+    .hero::before {
+        height: var(--escudo-h);
+        background: url("image/hero-escudo.webp") center 0 / auto var(--escudo-h) no-repeat;
+        opacity: var(--hero-escudo-opacidade);
     }
 
-    .footer-grid {
-        grid-template-columns: 1fr 1fr;
+    /* o título cabe numa linha só, em qualquer largura de celular (320 a 600px) */
+    .hero h1 {
+        font-size: min(7.2vw, 40px);
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    .hero-description {
+        color: #cbd5e1;     /* um pouco mais claro: lê bem por cima do escudo */
     }
 }
 
@@ -1803,8 +1841,8 @@ body.low-performance .galeria-slide {
 }
 
 .galeria-item img.carregada { opacity: 1; }
-.galeria-item img.paisagem  { width: 100%; height: auto; }   /* borda abraça a foto */
-.galeria-item img.retrato   { height: 100%; width: auto; }
+/* o tamanho exato (px) é calculado no JS (ajustarFotoNaCaixa): moldura azul colada na foto */
+.galeria-item img { box-sizing: content-box; }
 
 /* ---- GALERIA 3D: se o JS não conseguir posicionar, ao menos o 1º slide aparece centralizado ---- */
 .galeria-slide {
@@ -2165,3 +2203,12 @@ body.modal-aberto { overflow: hidden; }
 .modal-feedback.erro { color: var(--color-warning); }
 
 .sem-quebra { white-space: nowrap; }
+
+/* tabelas de artilharia sem dados na temporada */
+.standings-table td.tabela-vazia {
+    padding: 22px 8px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--color-text-soft);
+    white-space: normal;
+}
