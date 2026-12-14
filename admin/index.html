@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Painel · Spurs Futsal</title>
+    <link rel="shortcut icon" href="../image/spurs-ico.ico" type="image/x-icon">
+    <!-- Inicialização manual: o endereço do login é o do próprio site,
+         então o painel funciona no domínio final e nas prévias do Cloudflare
+         sem precisar editar o config.yml. -->
+    <script>window.CMS_MANUAL_INIT = true;</script>
+</head>
+<body>
+    <!-- Decap CMS com versão fixa e verificação de integridade (SRI):
+         se o arquivo da CDN for alterado, o navegador se recusa a executá-lo. -->
+    <script src="https://unpkg.com/decap-cms@3.19.0/dist/decap-cms.js"
+        integrity="sha384-MAdObDadoqoePDQvPhzv1agDE3KloGTIeks4xnidQUtcLLejonvqG0S6cAMuNa2D"
+        crossorigin="anonymous"></script>
+    <script>
+        CMS.init({
+            config: {
+                backend: { base_url: window.location.origin },
+                site_url: window.location.origin,
+                display_url: window.location.origin,
+            },
+        });
+    </script>
+</body>
+</html>

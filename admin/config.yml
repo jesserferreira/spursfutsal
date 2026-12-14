@@ -1,0 +1,292 @@
+# =========================================================
+# Painel administrativo do Spurs Futsal (Decap CMS)
+#
+# Cada cadastro vira um arquivo JSON em content/. No deploy, o script
+# scripts/build.mjs junta tudo no dados.json que o site já usa.
+#
+# Este arquivo é público e NÃO contém senhas nem chaves: o login é feito
+# pelo GitHub, através das funções em functions/api/ (segredos ficam na
+# Cloudflare). base_url é definido em admin/index.html.
+# =========================================================
+
+backend:
+  name: github
+  repo: jesserferreira/spursfutsal
+  branch: main
+  auth_endpoint: api/auth
+  commit_messages:
+    create: "CMS: cria {{collection}} \"{{slug}}\""
+    update: "CMS: atualiza {{collection}} \"{{slug}}\""
+    delete: "CMS: exclui {{collection}} \"{{slug}}\""
+    uploadMedia: "CMS: envia imagem \"{{path}}\""
+    deleteMedia: "CMS: exclui imagem \"{{path}}\""
+
+# Só para testes no computador (npx decap-server). Fora do localhost é ignorado.
+local_backend: true
+
+# Publicação direta: salvar = publicar (sem fluxo de aprovação)
+publish_mode: simple
+locale: pt
+
+# Pasta padrão de imagens (cada área abaixo usa a sua própria)
+media_folder: image/uploads
+public_folder: image/uploads
+
+# Nomes de arquivo sem acentos nem espaços
+slug:
+  encoding: ascii
+  clean_accents: true
+
+collections:
+  # -------------------------------------------------------
+  - name: noticias
+    label: Notícias
+    label_singular: Notícia
+    description: Notícias exibidas na seção "Últimas notícias". Só aparecem no site as marcadas como publicadas.
+    folder: content/noticias
+    extension: json
+    format: json
+    create: true
+    delete: true
+    slug: "{{titulo}}"
+    slug_collision: suffix
+    identifier_field: titulo
+    summary: "{{titulo}}"
+    sortable_fields: [data, titulo, ordem]
+    view_filters:
+      - { label: Publicadas, field: publicado, pattern: true }
+      - { label: Rascunhos, field: publicado, pattern: false }
+    media_folder: /image/noticias
+    public_folder: image/noticias
+    fields:
+      - { name: titulo, label: Título, widget: string }
+      - name: area
+        label: Etiqueta
+        widget: string
+        required: false
+        hint: "Aparece acima do título. Ex.: Amistoso Sporting, Copa VIP Sapucaia."
+      - name: data
+        label: Data de publicação
+        widget: datetime
+        format: YYYY-MM-DD
+        date_format: DD/MM/YYYY
+        time_format: false
+        default: "{{now}}"
+        required: false
+        hint: As mais recentes aparecem primeiro. Com data futura, a notícia só aparece no site a partir desse dia.
+      - name: capa
+        label: Imagem de capa
+        widget: image
+        required: false
+        choose_url: false
+        media_processing: { enabled: true, format: { enabled: true, default: jpeg }, quality: 82, width: 1280, strip_metadata: true }
+      - name: resumo
+        label: Resumo
+        widget: text
+        hint: Texto curto exibido no card da notícia.
+      - name: conteudo
+        label: Texto completo
+        widget: text
+        required: false
+        hint: Opcional. Se preenchido, aparece o botão "Ler mais". Separe os parágrafos com uma linha em branco.
+      - name: publicado
+        label: Publicada
+        widget: boolean
+        default: true
+        hint: Desmarque para guardar como rascunho (não aparece no site).
+      - name: ordem
+        label: Ordem
+        widget: number
+        value_type: int
+        required: false
+        hint: Só usada para notícias sem data (menor número aparece primeiro).
+
+  # -------------------------------------------------------
+  - name: atletas
+    label: Atletas
+    label_singular: Atleta
+    description: Elenco e estatísticas individuais. Para quem saiu do time, prefira desmarcar "Ativo no elenco" em vez de excluir, assim o histórico de gols e assistências é mantido.
+    folder: content/atletas
+    extension: json
+    format: json
+    create: true
+    delete: true
+    slug: "{{nome}}"
+    slug_collision: suffix
+    identifier_field: nome
+    summary: "{{nome}} · {{posicao}}"
+    sortable_fields: [ordem, nome]
+    view_filters:
+      - { label: Ativos, field: ativo, pattern: true }
+      - { label: Ex-atletas, field: ativo, pattern: false }
+    media_folder: /image/atleta
+    public_folder: image/atleta
+    fields:
+      - { name: id, label: ID, widget: hidden, required: false }
+      - { name: nome, label: Nome, widget: string }
+      - name: posicao
+        label: Posição / função
+        widget: string
+        hint: "Ex.: Ala, Fixo, Pivô, Goleiro, Fixo / Ala. Use \"Goleiro\" para entrar na tabela de goleiros."
+      - { name: idade, label: Idade, widget: number, value_type: int, min: 0, required: false }
+      - name: foto
+        label: Foto
+        widget: image
+        required: false
+        choose_url: false
+        media_processing: { enabled: true, format: { enabled: true, default: jpeg }, quality: 85, width: 800, strip_metadata: true }
+      - name: ativo
+        label: Ativo no elenco
+        widget: boolean
+        default: true
+        hint: Desmarcado, o atleta sai do carrossel do elenco mas continua nas estatísticas das temporadas.
+      - name: ordem
+        label: Ordem no elenco
+        widget: number
+        value_type: int
+        required: false
+        hint: Menor número aparece primeiro.
+      - name: estatisticas
+        label: Estatísticas por temporada
+        label_singular: temporada
+        widget: list
+        required: false
+        collapsed: true
+        default: []
+        summary: "Temporada {{fields.temporada}}"
+        hint: Uma linha por temporada. Os números aparecem em Artilharia, Assistências e Goleiro menos vazado.
+        fields:
+          - name: temporada
+            label: Temporada
+            widget: relation
+            collection: temporadas
+            search_fields: [ano]
+            value_field: ano
+            display_fields: [ano]
+          - { name: gols, label: Gols, widget: number, value_type: int, min: 0, default: 0 }
+          - { name: assistencias, label: Assistências, widget: number, value_type: int, min: 0, default: 0 }
+          - { name: jogos, label: Jogos, widget: number, value_type: int, min: 0, default: 0 }
+          - name: golsSofridos
+            label: Gols sofridos
+            widget: number
+            value_type: int
+            min: 0
+            required: false
+            hint: Só para goleiros.
+
+  # -------------------------------------------------------
+  - name: jogos
+    label: Jogos
+    label_singular: Jogo
+    description: Partidas e resultados. Alimentam o próximo jogo, o calendário e o histórico.
+    folder: content/jogos
+    extension: json
+    format: json
+    create: true
+    delete: true
+    slug: "{{data}}-{{mandante}}-x-{{visitante}}"
+    slug_collision: suffix
+    identifier_field: mandante
+    summary: "{{data}} · {{mandante}} {{placarMandante}} x {{placarVisitante}} {{visitante}} ({{status}})"
+    sortable_fields: [data, competicao]
+    view_groups:
+      - { label: Temporada, field: temporada }
+      - { label: Status, field: status }
+    fields:
+      - name: data
+        label: Data
+        widget: datetime
+        format: YYYY-MM-DD
+        date_format: DD/MM/YYYY
+        time_format: false
+      - name: hora
+        label: Horário
+        widget: string
+        required: false
+        pattern: ['^([01]\d|2[0-3])[:h][0-5]\d$', "Use o formato 20:00 ou 20h00"]
+        hint: "Opcional. Ex.: 20h00"
+      - name: temporada
+        label: Temporada
+        widget: relation
+        collection: temporadas
+        search_fields: [ano]
+        value_field: ano
+        display_fields: [ano]
+        hint: Normalmente o ano da data do jogo.
+      - { name: competicao, label: Competição, widget: string, required: false, hint: "Ex.: Amistoso, Copa VIP Sapucaia" }
+      - { name: local, label: Local / ginásio, widget: string, required: false }
+      - { name: mandante, label: Mandante (casa), widget: string }
+      - { name: visitante, label: Visitante, widget: string }
+      - name: status
+        label: Situação
+        widget: select
+        default: proximo
+        options:
+          - { label: Próxima partida, value: proximo }
+          - { label: Finalizado, value: finalizado }
+          - { label: Adiado, value: adiado }
+          - { label: Cancelado, value: cancelado }
+      - { name: placarMandante, label: Gols do mandante, widget: number, value_type: int, min: 0, required: false, hint: Obrigatório quando o jogo está finalizado. }
+      - { name: placarVisitante, label: Gols do visitante, widget: number, value_type: int, min: 0, required: false }
+
+  # -------------------------------------------------------
+  - name: galeria
+    label: Galeria
+    label_singular: Foto
+    description: Fotos do carrossel da galeria.
+    folder: content/galeria
+    extension: json
+    format: json
+    create: true
+    delete: true
+    slug: "{{alt}}"
+    slug_collision: suffix
+    identifier_field: alt
+    summary: "{{alt}}"
+    sortable_fields: [ordem, categoria]
+    view_groups:
+      - { label: Categoria, field: categoria }
+    media_folder: /image/galeria
+    public_folder: image/galeria
+    fields:
+      - name: imagem
+        label: Foto
+        widget: image
+        choose_url: false
+        media_processing: { enabled: true, format: { enabled: true, default: jpeg }, quality: 82, width: 1600, strip_metadata: true }
+      - name: alt
+        label: Descrição curta
+        widget: string
+        hint: "Descreve a foto para leitores de tela e buscadores. Ex.: Campeão torneio 11/03/2025"
+      - { name: titulo, label: Título, widget: string, required: false }
+      - { name: descricao, label: Descrição, widget: text, required: false }
+      - name: categoria
+        label: Categoria / evento
+        widget: string
+        required: false
+        hint: "Ex.: Torneios, Elenco, Bastidores. Fotos com a mesma categoria ficam agrupadas aqui no painel."
+      - { name: ordem, label: Ordem, widget: number, value_type: int, required: false, hint: Menor número aparece primeiro. }
+
+  # -------------------------------------------------------
+  - name: temporadas
+    label: Temporadas
+    label_singular: Temporada
+    description: Temporadas usadas pelos jogos e pelas estatísticas dos atletas. Não podem ser excluídas pelo painel, para não perder histórico.
+    folder: content/temporadas
+    extension: json
+    format: json
+    create: true
+    delete: false
+    slug: "{{ano}}"
+    slug_collision: reject
+    identifier_field: ano
+    summary: "{{ano}} · {{titulo}}"
+    sortable_fields: [ano]
+    fields:
+      - name: ano
+        label: Ano
+        widget: string
+        pattern: ['^\d{4}$', "Use 4 dígitos, ex.: 2027"]
+        hint: Não altere o ano de uma temporada já existente (jogos e estatísticas apontam para ele).
+      - { name: titulo, label: Título, widget: string, required: false }
+      - { name: descricao, label: Resumo / histórico, widget: text, required: false }
