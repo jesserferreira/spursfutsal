@@ -95,6 +95,32 @@ function normalizarImagem(item, campo) {
   return v;
 }
 
+// Data de nascimento: AAAA-MM-DD, DD/MM/AAAA, MM/AAAA ou AAAA-MM (o site calcula a idade).
+// Devolve true se estiver vazia ou for uma data real, passada e plausível.
+function nascimentoValido(v) {
+  if (vazio(v) || String(v).trim() === "") return true;
+  const s = String(v).trim();
+  let m, ano, mes, dia = 1;
+  if ((m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(s))) { ano = +m[1]; mes = +m[2]; dia = m[3] ? +m[3] : 1; }
+  else if ((m = /^(?:(\d{1,2})\/)?(\d{1,2})\/(\d{4})$/.exec(s))) { ano = +m[3]; mes = +m[2]; dia = m[1] ? +m[1] : 1; }
+  else return false;
+  const dt = new Date(Date.UTC(ano, mes - 1, dia));
+  if (dt.getUTCFullYear() !== ano || dt.getUTCMonth() !== mes - 1 || dt.getUTCDate() !== dia) return false;
+  return ano >= 1900 && dt.getTime() <= Date.now();
+}
+
+const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const soDigitos = (v) => String(v ?? "").replace(/\D/g, "");
+
+// Links externos só podem ser http/https (bloqueia "javascript:" e outros).
+// Sem protocolo (ex.: www.empresa.com.br) o site assume https.
+function urlWebValida(v) {
+  let u = String(v ?? "").trim();
+  if (!u) return true;
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = "https://" + u.replace(/^\/+/, "");
+  try { const x = new URL(u); return x.protocol === "http:" || x.protocol === "https:"; } catch { return false; }
+}
+
 const porOrdem = (a, b) =>
   (numero(a.ordem) ?? 1e9) - (numero(b.ordem) ?? 1e9) ||
   a.__arquivo.localeCompare(b.__arquivo);
@@ -161,11 +187,16 @@ const atletas = lerPasta("atletas")
       if (String(a.posicao || "").toLowerCase().includes("goleiro")) temporadasAtleta[temporadaAtual].golsSofridos = 0;
     }
 
+    if (!nascimentoValido(a.dataNascimento)) {
+      erros.push(`${a.__arquivo}: dataNascimento "${a.dataNascimento}" inválida (use AAAA-MM-DD, DD/MM/AAAA ou MM/AAAA, e uma data que já passou)`);
+    }
+
     const idade = numero(a.idade);
     const saida = {
       id: a.id,
       nome: String(a.nome).trim(),
       idade: Number.isNaN(idade) ? null : idade,
+      dataNascimento: vazio(a.dataNascimento) ? "" : String(a.dataNascimento).trim(),
       posicao: a.posicao || "",
       foto: normalizarImagem(a, "foto"),
       ativo,
@@ -173,6 +204,7 @@ const atletas = lerPasta("atletas")
     };
     if (saida.id === undefined || saida.id === null || saida.id === "") delete saida.id;
     if (saida.idade === null) delete saida.idade;
+    if (saida.dataNascimento === "") delete saida.dataNascimento;   // vazio: o site usa o campo "idade"
     return saida;
   });
 
@@ -254,10 +286,73 @@ const noticias = lerPasta("noticias")
     (b.data || "").localeCompare(a.data || "") || a.__ordem - b.__ordem || a.__arquivo.localeCompare(b.__arquivo))
   .map(({ __ordem, __arquivo, ...n }) => n);
 
-// ---------- configurações preservadas ----------
+// ---------- contato do site ----------
 
-const site = lerJSON(path.join(CONTENT, "site.json")) || {};
-const patrocinadores = (lerJSON(path.join(CONTENT, "patrocinadores.json")) || {}).patrocinadores || [];
+const siteBruto = lerJSON(path.join(CONTENT, "site.json")) || {};
+const site = {};
+{
+  const arq = "content/site.json";
+  const email = String(siteBruto.email ?? "").trim();
+  if (email) {
+    if (EMAIL_OK.test(email)) site.email = email;
+    else erros.push(`${arq}: e-mail "${email}" inválido`);
+  }
+  const zap = soDigitos(siteBruto.whatsapp);
+  if (zap) {
+    if (zap.length >= 10 && zap.length <= 15) site.whatsapp = zap;
+    else erros.push(`${arq}: WhatsApp deve ter DDI+DDD+número (ex.: 5551999999999), com 10 a 15 dígitos`);
+  }
+  const assunto = String(siteBruto.assuntoEmail ?? "").trim();
+  if (assunto) site.assuntoEmail = assunto;
+}
+
+// ---------- patrocinadores ----------
+// Nada vai ao ar sem validação: links só http/https, e-mail e telefones com formato válido.
+
+const CATEGORIAS = ["ouro", "prata", "apoio"];
+const handleInstagram = (v) =>
+  String(v ?? "").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/^@/, "").split(/[/?#]/)[0];
+
+const patrocinadores = ((lerJSON(path.join(CONTENT, "patrocinadores.json")) || {}).patrocinadores || [])
+  .map((p, i) => {
+    const ctx = `content/patrocinadores.json (item ${i + 1}${p?.nome ? ` - ${p.nome}` : ""})`;
+    const item = { ...p, __arquivo: ctx };
+    exigir(item, "nome");
+
+    const categoria = vazio(p.categoria) ? "apoio" : String(p.categoria).trim();
+    if (!CATEGORIAS.includes(categoria)) erros.push(`${ctx}: categoria "${categoria}" desconhecida (use ouro, prata ou apoio)`);
+    if (!urlWebValida(p.site)) erros.push(`${ctx}: site "${p.site}" inválido (só http:// ou https://)`);
+
+    const c = p.contatos || {};
+    const contatos = {};
+    if (!vazio(c.whatsapp)) {
+      const z = soDigitos(c.whatsapp);
+      if (z.length >= 10 && z.length <= 15) contatos.whatsapp = z; else erros.push(`${ctx}: WhatsApp inválido (DDI+DDD+número)`);
+    }
+    if (!vazio(c.telefone)) {
+      if (soDigitos(c.telefone).length >= 8) contatos.telefone = String(c.telefone).trim(); else erros.push(`${ctx}: telefone inválido`);
+    }
+    if (!vazio(c.email)) {
+      if (EMAIL_OK.test(String(c.email).trim())) contatos.email = String(c.email).trim(); else erros.push(`${ctx}: e-mail do contato inválido`);
+    }
+    if (!vazio(c.instagram)) {
+      const h = handleInstagram(c.instagram);
+      if (/^[A-Za-z0-9._]{1,30}$/.test(h)) contatos.instagram = `@${h}`; else erros.push(`${ctx}: Instagram inválido`);
+    }
+
+    return {
+      id: p.id ?? i + 1,
+      nome: String(p.nome ?? "").trim(),
+      logo: normalizarImagem(item, "logo"),
+      site: String(p.site ?? "").trim(),
+      categoria,
+      descricao: String(p.descricao ?? "").trim(),
+      contatos,
+      mostrarContato: p.mostrarContato === true,   // só aparece se o patrocinador autorizou
+      ativo: p.ativo !== false,
+      ordem: numero(p.ordem) ?? i + 1,
+    };
+  });
 
 // ---------- resultado ----------
 
@@ -273,7 +368,7 @@ if (erros.length) {
 
 console.log(
   `Dados OK: ${atletas.length} atletas, ${jogos.length} jogos, ${galeria.length} fotos, ` +
-  `${noticias.length} notícias, ${temporadas.length} temporadas.`
+  `${noticias.length} notícias, ${temporadas.length} temporadas, ${patrocinadores.filter((p) => p.ativo).length} patrocinador(es) ativo(s).`
 );
 
 if (SOMENTE_VALIDAR) process.exit(0);
@@ -285,4 +380,24 @@ PUBLICOS.forEach((item) => {
   if (fs.existsSync(origem)) fs.cpSync(origem, path.join(DIST, item), { recursive: true });
 });
 fs.writeFileSync(path.join(DIST, "dados.json"), JSON.stringify(dados, null, 2) + "\n");
+
+// O painel grava SEMPRE na branch que está sendo publicada. No Cloudflare Pages a variável
+// CF_PAGES_BRANCH traz o nome dela; assim, trocar de "cms" para "main" não exige editar
+// o config.yml (esquecer isso faria as edições irem para a branch errada).
+const ramo = (process.env.CF_PAGES_BRANCH || "").trim();
+if (ramo) {
+  if (!/^[A-Za-z0-9._\/-]{1,100}$/.test(ramo)) {
+    console.error(`Nome de branch inválido em CF_PAGES_BRANCH: "${ramo}"`);
+    process.exit(1);
+  }
+  const cfg = path.join(DIST, "admin", "config.yml");
+  const yml = fs.readFileSync(cfg, "utf8");
+  const novo = yml.replace(/(backend:[\s\S]*?^[ \t]*branch:[ \t]*)\S+/m, `$1${ramo}`);
+  if (novo === yml && !new RegExp(`branch:[ \\t]*${ramo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(yml)) {
+    console.error("Não foi possível definir a branch do painel em admin/config.yml (linha 'branch:' não encontrada).");
+    process.exit(1);
+  }
+  fs.writeFileSync(cfg, novo);
+  console.log(`Painel configurado para gravar na branch "${ramo}".`);
+}
 console.log("Site gerado em dist/");
