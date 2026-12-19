@@ -1,15 +1,32 @@
 # Cabeçalhos HTTP do Cloudflare Pages
+# Cuidado: se um mesmo cabeçalho aparece em mais de uma regra para a mesma URL, o Cloudflare
+# SOMA os valores (e no caso da CSP vale a união restritiva). Por isso a CSP fica só nas
+# páginas HTML (/, /index.html e /admin/*), e não em /*.
 
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000
+
+# SITE PÚBLICO: scripts só do próprio site (sem inline), dados só do próprio site.
+# (style 'unsafe-inline' é necessário porque o JS monta alguns elementos com style="...")
+/
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+
+/index.html
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
 
 # Dados sempre conferidos com o servidor: alteração feita no painel aparece logo
 /dados.json
   Cache-Control: no-cache
 
-# Painel: fora dos buscadores e sem cache
+# PAINEL: fora dos buscadores, sem cache e com CSP em modo "só relatar" (Report-Only).
+# Em Report-Only o navegador NÃO bloqueia nada: apenas registra no console (F12) o que bloquearia.
+# Depois de um login + uma edição sem avisos de "Content Security Policy" no console,
+# troque o nome do cabeçalho para Content-Security-Policy (passo a passo no CMS.md).
 /admin/*
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.github.com https://github.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
