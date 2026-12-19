@@ -1,0 +1,7 @@
+Estes 2 arquivos NÃO fazem parte do site novo. Servem só para o endereço antigo
+(jesserferreira.github.io/spursfutsal) continuar funcionando depois da mudança para o
+Cloudflare: quem abrir o link antigo (ex.: o do Instagram) é levado ao endereço novo.
+
+Passo a passo completo: CMS.md, etapa 6.
+Antes de publicar, troque SEU-PROJETO.pages.dev pelo endereço real nos dois arquivos
+(localizar e substituir).
