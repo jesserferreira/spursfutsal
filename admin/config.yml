@@ -128,7 +128,13 @@ collections:
         label: Posição / função
         widget: string
         hint: "Ex.: Ala, Fixo, Pivô, Goleiro, Fixo / Ala. Use \"Goleiro\" para entrar na tabela de goleiros."
-      - { name: idade, label: Idade, widget: number, value_type: int, min: 0, required: false }
+      - name: dataNascimento
+        label: Data de nascimento
+        widget: string
+        required: false
+        pattern: ['^\d{4}-\d{1,2}(-\d{1,2})?$|^(\d{1,2}/)?\d{1,2}/\d{4}$', "Use DD/MM/AAAA, AAAA-MM-DD ou só mês/ano (MM/AAAA)"]
+        hint: "O site calcula a idade sozinho todo ano. ATENÇÃO: este dado fica visível no repositório e no arquivo dados.json do site. Combine com o atleta antes de preencher. Para mais discrição, informe só mês e ano (ex.: 05/1998)."
+      - { name: idade, label: Idade (reserva), widget: number, value_type: int, min: 0, required: false, hint: "Só é usada quando a data de nascimento está vazia." }
       - name: foto
         label: Foto
         widget: image
@@ -290,3 +296,79 @@ collections:
         hint: Não altere o ano de uma temporada já existente (jogos e estatísticas apontam para ele).
       - { name: titulo, label: Título, widget: string, required: false }
       - { name: descricao, label: Resumo / histórico, widget: text, required: false }
+
+  # -------------------------------------------------------
+  - name: configuracoes
+    label: Contato e patrocinadores
+    description: Contato do time (rodapé e convite de patrocínio) e os patrocinadores exibidos no site.
+    format: json
+    files:
+      - name: site
+        label: Contato do site
+        file: content/site.json
+        fields:
+          - name: email
+            label: E-mail do time
+            widget: string
+            pattern: ['^[^\s@]+@[^\s@]+\.[^\s@]+$', "Informe um e-mail válido"]
+            hint: Aparece no rodapé e no popup de contato do convite de patrocínio.
+          - name: whatsapp
+            label: WhatsApp do time
+            widget: string
+            required: false
+            pattern: ['^[0-9 ()+-]{10,20}$', "Só números, com DDI e DDD. Ex.: 5551999999999"]
+            hint: "Com DDI e DDD, só números (ex.: 5551999999999). Preenchido, o WhatsApp entra como opção no popup de contato."
+          - { name: assuntoEmail, label: Assunto padrão do e-mail, widget: string, required: false }
+
+      - name: patrocinadores
+        label: Patrocinadores
+        file: content/patrocinadores.json
+        media_folder: /image/patrocinadores
+        public_folder: image/patrocinadores
+        fields:
+          - name: patrocinadores
+            label: Patrocinadores
+            label_singular: patrocinador
+            widget: list
+            required: false
+            default: []
+            summary: "{{fields.nome}} · {{fields.categoria}}"
+            hint: Marque "Ativo" para exibir no site. Quem estiver desmarcado fica guardado, mas não aparece.
+            fields:
+              - { name: nome, label: Nome da empresa, widget: string }
+              - name: logo
+                label: Logo
+                widget: image
+                required: false
+                choose_url: false
+                # WebP mantém o fundo transparente (JPEG deixaria um fundo sólido atrás do logo)
+                media_processing: { enabled: true, format: { enabled: true, default: webp }, quality: 90, width: 600, strip_metadata: true }
+                hint: Prefira PNG ou WebP com fundo transparente. Se não houver logo, o site mostra o nome da empresa.
+              - name: site
+                label: Site da empresa
+                widget: string
+                required: false
+                hint: Ao clicar no logo, o visitante abre este endereço em uma nova aba. Só http:// ou https://.
+              - name: categoria
+                label: Categoria
+                widget: select
+                options: [{ label: Ouro, value: ouro }, { label: Prata, value: prata }, { label: Apoio, value: apoio }]
+                default: apoio
+              - { name: descricao, label: Frase curta, widget: string, required: false }
+              - name: mostrarContato
+                label: Mostrar os contatos no site
+                widget: boolean
+                default: false
+                hint: Marque SOMENTE se o patrocinador autorizou a divulgação dos contatos abaixo.
+              - name: contatos
+                label: Contatos do patrocinador
+                widget: object
+                required: false
+                collapsed: true
+                fields:
+                  - { name: whatsapp, label: WhatsApp, widget: string, required: false, hint: "Com DDI e DDD. Ex.: 5551999999999" }
+                  - { name: telefone, label: Telefone, widget: string, required: false }
+                  - { name: email, label: E-mail, widget: string, required: false }
+                  - { name: instagram, label: Instagram, widget: string, required: false, hint: "Ex.: @empresa" }
+              - { name: ativo, label: Ativo (aparece no site), widget: boolean, default: true }
+              - { name: ordem, label: Ordem, widget: number, value_type: int, required: false, hint: Menor número aparece primeiro. }
